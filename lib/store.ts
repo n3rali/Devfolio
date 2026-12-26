@@ -8,6 +8,7 @@ export const emptyStore = (): Store => ({
   form: { fullName: '', title: '', location: '', email: '', phone: '', link: '', skills: [], education: [], experience: [], selectedRepos: [] },
   results: {},
   template: 'minimal',
+  resumeTemplate: 'modern',
 });
 
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
@@ -50,5 +51,6 @@ export function loadStore(raw: string | null): Store {
   const results: Store['results'] = {};
   for (const l of ['kk', 'ru'] as const) if (isAiResult(s.results[l])) results[l] = s.results[l];
 
-  return { version: 1, profile, form, results, template: s.template === 'cards' ? 'cards' : 'minimal' };
+  return { version: 1, profile, form, results, template: s.template === 'cards' ? 'cards' : 'minimal',
+    resumeTemplate: s.resumeTemplate === 'harvard' ? 'harvard' : 'modern' };
 }

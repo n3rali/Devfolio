@@ -9,6 +9,7 @@ import type { AiResult, Lang } from '@/lib/types';
 import PortfolioMinimal from './templates/PortfolioMinimal';
 import PortfolioCards from './templates/PortfolioCards';
 import Resume from './templates/Resume';
+import HarvardResume from './templates/HarvardResume';
 import JobMatch from './JobMatch';
 
 type Props = { lang: Lang; t: Dict['result']; errors: Dict['errors']; generatingLabel: string };
@@ -84,6 +85,15 @@ export default function ResultView({ lang, t, errors, generatingLabel }: Props) 
             </select>
           </label>
         )}
+        {tab === 'resume' && (
+          <label className="template-pick">
+            {t.template}
+            <select value={store.resumeTemplate} onChange={(e) => update((s) => ({ ...s, resumeTemplate: e.target.value as 'modern' | 'harvard' }))}>
+              <option value="modern">{t.modern}</option>
+              <option value="harvard">{t.harvard}</option>
+            </select>
+          </label>
+        )}
         <div className="toolbar-actions">
           <button type="button" className="btn btn-outlined" aria-pressed={editing} onClick={() => setEditing(!editing)}>{t.editText}</button>
           <Link href={`/${lang}/build`} className="btn btn-outlined">{t.edit}</Link>
@@ -125,7 +135,7 @@ export default function ResultView({ lang, t, errors, generatingLabel }: Props) 
         <JobMatch lang={lang} profile={store.profile} form={store.form} t={t.job} errors={errors} generatingLabel={generatingLabel} />
       ) : (
         <div className={tab === 'resume' ? 'sheet' : 'canvas'}>
-          {tab === 'resume' ? <Resume {...props} /> : <Portfolio {...props} />}
+          {tab !== 'resume' ? <Portfolio {...props} /> : store.resumeTemplate === 'harvard' ? <HarvardResume {...props} /> : <Resume {...props} />}
         </div>
       )}
     </div>

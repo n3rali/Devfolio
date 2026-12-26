@@ -125,7 +125,9 @@
       "letter": "Ілеспе хат",
       "copy": "Хатты көшіру",
       "copied": "Көшірілді"
-    }
+    },
+    "modern": "Заманауи",
+    "harvard": "Гарвард үлгісі"
   },
   "errors": {
     "invalid_input": "Бұл GitHub сілтемесіне немесе логинге ұқсамайды. Мысалы: github.com/username",

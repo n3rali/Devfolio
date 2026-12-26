@@ -270,6 +270,21 @@ label { font-weight: 500; font-size: .9rem; }
 .job-tips { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
 .job-letter { white-space: pre-wrap; line-height: 1.6; padding: 16px; background: var(--md-surface-container); border-radius: var(--shape-md); margin-bottom: 12px; }
 
+/* Harvard CV: serif, centred header, ruled small-caps headings, org/date rows */
+.tpl-harvard { font-size: 11pt; line-height: 1.35; color: #000; }
+.tpl-harvard header { text-align: center; margin-bottom: 10px; }
+.tpl-harvard h1 { font-family: inherit; font-size: 20pt; font-weight: 700; line-height: 1.2; letter-spacing: 0; }
+.tpl-harvard .t-contacts { justify-content: center; margin-top: 4px; color: #000; gap: 2px 14px; }
+.tpl-harvard section { margin-top: 12px; }
+.tpl-harvard h2 {
+  font-family: inherit; font-size: 11.5pt; font-weight: 700; font-variant: small-caps; letter-spacing: .04em;
+  border-bottom: 1px solid #000; padding-bottom: 2px; margin-bottom: 6px; break-after: avoid;
+}
+.h-entry { margin-top: 6px; break-inside: avoid; }
+.h-row { display: flex; justify-content: space-between; gap: 12px; }
+.h-row span { flex: none; }
+.tpl-harvard ul { margin: 2px 0 0; padding-left: 18px; }
+
 @media (max-width: 860px) {
   .hero { grid-template-columns: 1fr; gap: 48px; padding-top: 32px; }
   .grid-2, .grid-3 { grid-template-columns: 1fr; }

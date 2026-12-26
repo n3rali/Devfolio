@@ -9,4 +9,4 @@ export type FormData = {
 };
 export type AiResult = { summary: string; skills: string[]; projects: { name: string; description: string }[] };
 export type MatchResult = { score: number; matched: string[]; missing: string[]; tips: string[]; coverLetter: string };
-export type Store = { version: 1; profile: Profile | null; form: FormData; results: Partial<Record<Lang, AiResult>>; template: 'minimal' | 'cards' };
+export type Store = { version: 1; profile: Profile | null; form: FormData; results: Partial<Record<Lang, AiResult>>; template: 'minimal' | 'cards'; resumeTemplate: 'modern' | 'harvard' };

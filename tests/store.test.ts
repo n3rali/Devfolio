@@ -10,7 +10,7 @@ describe('loadStore', () => {
   it.each([
     '{"version":1,"form":{"skills":null,"education":"x"},"results":{}}',
     '{"version":1,"profile":{},"form":{},"results":{}}',
-    '{"version":1,"form":{},"results":{"ru":{}},"template":"weird"}',
+    '{"version":1,"form":{},"results":{"ru":{}},"template":"weird","resumeTemplate":"weird"}',
   ])('repairs broken nested data in %s', (raw) => {
     expect(loadStore(raw)).toEqual(emptyStore());
   });
@@ -21,6 +21,7 @@ describe('loadStore', () => {
       form: { ...emptyStore().form, fullName: 'Айгерім', skills: ['React'] },
       results: { kk: { summary: 'x', skills: ['React'], projects: [{ name: 'p', description: 'd' }] } },
       template: 'cards',
+      resumeTemplate: 'harvard',
     };
     expect(loadStore(JSON.stringify(s))).toEqual(s);
   });
