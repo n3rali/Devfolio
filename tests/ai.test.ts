@@ -25,6 +25,10 @@ describe('buildMessages', () => {
     expect(sys).toContain('"projects"');
   });
 
+  it('tells the model never to mention missing data in the text', () => {
+    expect(buildMessages(profile, form, 'ru')[0].content).toMatch(/никогда не пиши, что [^.]*нет/i);
+  });
+
   it('sends only selected repos', () => {
     const user = buildMessages(profile, form, 'ru')[1].content;
     expect(user).toContain('almaty-bus');

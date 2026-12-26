@@ -5,15 +5,14 @@ import { useRouter } from 'next/navigation';
 import { parseGithubInput } from '@/lib/github';
 import { useStore } from '@/lib/useStore';
 import type { Dict } from '@/lib/i18n';
-import type { AiResult, FormData, Lang, Profile } from '@/lib/types';
+import { requestAi, type ErrorKey } from '@/lib/requestAi';
+import type { FormData, Lang, Profile } from '@/lib/types';
 
 const MAX_REPOS = 6;
 
-type ErrorKey = keyof Dict['errors'];
 const GITHUB_ERRORS: Record<string, ErrorKey> = {
   invalid: 'invalid_input', notFound: 'github_not_found', rateLimit: 'github_rate_limit', upstream: 'github_failed',
 };
-const AI_ERRORS: Record<string, ErrorKey> = { ai: 'ai_failed', config: 'ai_not_configured', invalid: 'bad_request' };
 
 /** Fills only empty fields so manual edits survive a profile reload. */
 function prefill(form: FormData, p: Profile): FormData {
@@ -67,20 +66,10 @@ export default function BuildForm({ lang, initialUser, t, errors }: Props) {
 
   const generate = () => startGenerating(async () => {
     setError(null);
-    if (!form.fullName.trim()) return setError('bad_request');
-    try {
-      const res = await fetch('/api/generate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ profile, form, lang }),
-      });
-      const data = await res.json();
-      if (!res.ok) return setError(AI_ERRORS[data.error] ?? 'ai_failed');
-      update((s) => ({ ...s, results: { ...s.results, [lang]: data as AiResult } }));
-      router.push(`/${lang}/result`);
-    } catch {
-      setError('network');
-    }
+    const r = await requestAi(profile, form, lang);
+    if (typeof r === 'string') return setError(r);
+    update((s) => ({ ...s, results: { ...s.results, [lang]: r } }));
+    router.push(`/${lang}/result`);
   });
 
   function addSkills(text: string) {

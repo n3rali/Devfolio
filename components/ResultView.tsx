@@ -1,0 +1,126 @@
+'use client';
+
+import Link from 'next/link';
+import { useState, useTransition } from 'react';
+import { useStore } from '@/lib/useStore';
+import { requestAi, type ErrorKey } from '@/lib/requestAi';
+import type { Dict } from '@/lib/i18n';
+import type { AiResult, Lang } from '@/lib/types';
+import PortfolioMinimal from './templates/PortfolioMinimal';
+import PortfolioCards from './templates/PortfolioCards';
+import Resume from './templates/Resume';
+
+type Props = { lang: Lang; t: Dict['result']; errors: Dict['errors']; generatingLabel: string };
+
+export default function ResultView({ lang, t, errors, generatingLabel }: Props) {
+  const [store, update, hydrated] = useStore();
+  const [tab, setTab] = useState<'portfolio' | 'resume'>('portfolio');
+  const [editing, setEditing] = useState(false);
+  const [generating, startGenerating] = useTransition();
+  const [error, setError] = useState<ErrorKey | null>(null);
+  const ai = store.results[lang];
+
+  const generate = () => startGenerating(async () => {
+    setError(null);
+    const r = await requestAi(store.profile, store.form, lang);
+    if (typeof r === 'string') return setError(r);
+    update((s) => ({ ...s, results: { ...s.results, [lang]: r } }));
+  });
+
+  const editAi = (patch: Partial<AiResult>) =>
+    update((s) => ({ ...s, results: { ...s.results, [lang]: { ...s.results[lang]!, ...patch } } }));
+
+  if (!hydrated) return null;
+
+  const status = (
+    <>
+      {error && <p className="error" role="alert">{errors[error]}</p>}
+      {generating && (
+        <div className="progress" role="status">
+          <span className="progress-bar" />
+          <p className="hint">{generatingLabel}</p>
+        </div>
+      )}
+    </>
+  );
+
+  if (!ai) {
+    const hasData = store.form.fullName.trim() !== '';
+    return (
+      <div className="page empty-state">
+        <p>{hasData ? t.noResult : t.empty}</p>
+        {hasData ? (
+          <button type="button" className="btn btn-filled" onClick={generate} disabled={generating}>{t.generateHere}</button>
+        ) : (
+          <Link href={`/${lang}`} className="btn btn-filled">{t.toStart}</Link>
+        )}
+        {status}
+      </div>
+    );
+  }
+
+  const props = { profile: store.profile, form: store.form, ai, s: t.sections };
+  const Portfolio = store.template === 'cards' ? PortfolioCards : PortfolioMinimal;
+
+  return (
+    <div className="result">
+      <div className="toolbar no-print">
+        <div className="segmented" role="tablist">
+          {(['portfolio', 'resume'] as const).map((k) => (
+            <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>
+              {k === 'portfolio' ? t.tabPortfolio : t.tabResume}
+            </button>
+          ))}
+        </div>
+        {tab === 'portfolio' && (
+          <label className="template-pick">
+            {t.template}
+            <select value={store.template} onChange={(e) => update((s) => ({ ...s, template: e.target.value as 'minimal' | 'cards' }))}>
+              <option value="minimal">{t.minimal}</option>
+              <option value="cards">{t.cards}</option>
+            </select>
+          </label>
+        )}
+        <div className="toolbar-actions">
+          <button type="button" className="btn btn-outlined" aria-pressed={editing} onClick={() => setEditing(!editing)}>{t.editText}</button>
+          <Link href={`/${lang}/build`} className="btn btn-outlined">{t.edit}</Link>
+          <button type="button" className="btn btn-outlined" onClick={generate} disabled={generating}>{t.regenerate}</button>
+          <button type="button" className="btn btn-filled" onClick={() => window.print()}>{t.download}</button>
+        </div>
+      </div>
+      <div className="no-print">{status}</div>
+
+      {editing && (
+        // key resets the uncontrolled skills input when the language changes
+        <div className="editor no-print" key={lang}>
+          <p className="hint">{t.editHint}</p>
+          <label className="field">
+            {t.summaryLabel}
+            <textarea rows={5} value={ai.summary} onChange={(e) => editAi({ summary: e.target.value })} />
+          </label>
+          <label className="field">
+            {t.skillsLabel}
+            <input
+              defaultValue={ai.skills.join(', ')}
+              onChange={(e) => editAi({ skills: e.target.value.split(',').map((x) => x.trim()).filter(Boolean) })}
+            />
+          </label>
+          {ai.projects.map((p, i) => (
+            <label className="field" key={p.name}>
+              {t.projectLabel}: {p.name}
+              <textarea
+                rows={3}
+                value={p.description}
+                onChange={(e) => editAi({ projects: ai.projects.map((q, j) => (j === i ? { ...q, description: e.target.value } : q)) })}
+              />
+            </label>
+          ))}
+        </div>
+      )}
+
+      <div className={tab === 'resume' ? 'sheet' : 'canvas'}>
+        {tab === 'resume' ? <Resume {...props} /> : <Portfolio {...props} />}
+      </div>
+    </div>
+  );
+}
