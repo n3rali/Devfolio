@@ -1,4 +1,4 @@
-import { buildMessages, parseAiResult } from '@/lib/ai';
+import { buildMatchMessages, buildMessages, parseAiResult, parseMatchResult } from '@/lib/ai';
 import { isLang } from '@/lib/i18n';
 import { emptyStore } from '@/lib/store';
 import type { FormData, Profile } from '@/lib/types';
@@ -24,6 +24,9 @@ export async function POST(request: Request) {
   const profile = isObj(body.profile) && Array.isArray(body.profile.repos) ? (body.profile as Profile) : null;
   const form = { ...emptyStore().form, ...body.form } as FormData;
   if (!Array.isArray(form.selectedRepos)) return err('invalid', 400);
+  // Optional vacancy text switches the route to job-match mode.
+  const job = typeof body.job === 'string' ? body.job.trim() : null;
+  if (body.job !== undefined && (!job || job.length > 8000)) return err('invalid', 400);
 
   try {
     const res = await fetch(`${process.env.DEEPSEEK_BASE_URL || 'https://api.deepseek.com'}/chat/completions`, {
@@ -31,7 +34,7 @@ export async function POST(request: Request) {
       headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
         model: process.env.DEEPSEEK_MODEL || 'deepseek-flash',
-        messages: buildMessages(profile, form, body.lang),
+        messages: job ? buildMatchMessages(profile, form, body.lang, job) : buildMessages(profile, form, body.lang),
         response_format: { type: 'json_object' },
         temperature: 0.5, max_tokens: 4000,
       }),
@@ -39,7 +42,8 @@ export async function POST(request: Request) {
     });
     if (!res.ok) return err('ai', 502);
     const data = await res.json();
-    const result = parseAiResult(data?.choices?.[0]?.message?.content ?? '', form.selectedRepos);
+    const content = data?.choices?.[0]?.message?.content ?? '';
+    const result = job ? parseMatchResult(content) : parseAiResult(content, form.selectedRepos);
     return result ? Response.json(result) : err('ai', 502);
   } catch {
     return err('ai', 502);

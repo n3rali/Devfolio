@@ -9,12 +9,13 @@ import type { AiResult, Lang } from '@/lib/types';
 import PortfolioMinimal from './templates/PortfolioMinimal';
 import PortfolioCards from './templates/PortfolioCards';
 import Resume from './templates/Resume';
+import JobMatch from './JobMatch';
 
 type Props = { lang: Lang; t: Dict['result']; errors: Dict['errors']; generatingLabel: string };
 
 export default function ResultView({ lang, t, errors, generatingLabel }: Props) {
   const [store, update, hydrated] = useStore();
-  const [tab, setTab] = useState<'portfolio' | 'resume'>('portfolio');
+  const [tab, setTab] = useState<'portfolio' | 'resume' | 'job'>('portfolio');
   const [editing, setEditing] = useState(false);
   const [generating, startGenerating] = useTransition();
   const [error, setError] = useState<ErrorKey | null>(null);
@@ -68,9 +69,9 @@ export default function ResultView({ lang, t, errors, generatingLabel }: Props) 
     <div className="result">
       <div className="toolbar no-print">
         <div className="segmented" role="tablist">
-          {(['portfolio', 'resume'] as const).map((k) => (
+          {(['portfolio', 'resume', 'job'] as const).map((k) => (
             <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>
-              {k === 'portfolio' ? t.tabPortfolio : t.tabResume}
+              {{ portfolio: t.tabPortfolio, resume: t.tabResume, job: t.job.tab }[k]}
             </button>
           ))}
         </div>
@@ -87,12 +88,12 @@ export default function ResultView({ lang, t, errors, generatingLabel }: Props) 
           <button type="button" className="btn btn-outlined" aria-pressed={editing} onClick={() => setEditing(!editing)}>{t.editText}</button>
           <Link href={`/${lang}/build`} className="btn btn-outlined">{t.edit}</Link>
           <button type="button" className="btn btn-outlined" onClick={() => window.confirm(t.regenerateConfirm) && generate()} disabled={generating}>{t.regenerate}</button>
-          <button type="button" className="btn btn-filled" onClick={() => window.print()}>{t.download}</button>
+          {tab !== 'job' && <button type="button" className="btn btn-filled" onClick={() => window.print()}>{t.download}</button>}
         </div>
       </div>
       <div className="no-print">{status}</div>
 
-      {editing && (
+      {editing && tab !== 'job' && (
         // key resets the uncontrolled skills input when the language or the generated text changes
         <div className="editor no-print" key={`${lang}-${generation}`}>
           <p className="hint">{t.editHint}</p>
@@ -120,9 +121,13 @@ export default function ResultView({ lang, t, errors, generatingLabel }: Props) 
         </div>
       )}
 
-      <div className={tab === 'resume' ? 'sheet' : 'canvas'}>
-        {tab === 'resume' ? <Resume {...props} /> : <Portfolio {...props} />}
-      </div>
+      {tab === 'job' ? (
+        <JobMatch lang={lang} profile={store.profile} form={store.form} t={t.job} errors={errors} generatingLabel={generatingLabel} />
+      ) : (
+        <div className={tab === 'resume' ? 'sheet' : 'canvas'}>
+          {tab === 'resume' ? <Resume {...props} /> : <Portfolio {...props} />}
+        </div>
+      )}
     </div>
   );
 }

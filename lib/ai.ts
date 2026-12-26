@@ -1,4 +1,4 @@
-import type { AiResult, FormData, Lang, Profile } from './types';
+import type { AiResult, FormData, Lang, MatchResult, Profile } from './types';
 
 type Message = { role: 'system' | 'user'; content: string };
 
@@ -19,11 +19,18 @@ export function buildMessages(profile: Profile | null, form: FormData, lang: Lan
     'Если у репозитория нет описания, опиши его коротко по имени и языку. Никогда не пиши, что описания или данных нет.',
   ].join('\n');
 
+  return [
+    { role: 'system', content: system },
+    { role: 'user', content: JSON.stringify(candidate(profile, form)) },
+  ];
+}
+
+/** The facts about the candidate the model may use: manual form data plus the selected repos. */
+function candidate(profile: Profile | null, form: FormData) {
   const repos = (profile?.repos ?? [])
     .filter((r) => form.selectedRepos.includes(r.name))
     .map(({ name, description, language, stars }) => ({ name, description, language, stars }));
-
-  const data = {
+  return {
     name: form.fullName || profile?.name,
     title: form.title,
     location: form.location || profile?.location,
@@ -33,10 +40,21 @@ export function buildMessages(profile: Profile | null, form: FormData, lang: Lan
     experience: form.experience,
     repos,
   };
+}
 
+export function buildMatchMessages(profile: Profile | null, form: FormData, lang: Lang, job: string): Message[] {
+  const system = [
+    'Ты помогаешь начинающему разработчику откликнуться на вакансию.',
+    LANG_RULE[lang],
+    'Сравни данные кандидата с текстом вакансии. Не приписывай кандидату навыки и опыт, которых нет в его данных.',
+    'score — целое число 0–100: насколько кандидат подходит. matched — требования вакансии, которые у кандидата есть. missing — важные требования, которых нет.',
+    'tips — до 3 конкретных советов, что подчеркнуть или подтянуть. coverLetter — сопроводительное письмо от первого лица, 120–180 слов, только реальные факты кандидата, без штампов.',
+    'Ответь строго JSON-объектом:',
+    '{"score": 0, "matched": ["..."], "missing": ["..."], "tips": ["..."], "coverLetter": "..."}',
+  ].join('\n');
   return [
     { role: 'system', content: system },
-    { role: 'user', content: JSON.stringify(data) },
+    { role: 'user', content: JSON.stringify({ candidate: candidate(profile, form), vacancy: job }) },
   ];
 }
 
@@ -62,5 +80,28 @@ export function parseAiResult(text: string, allowedRepos: string[]): AiResult | 
       .filter((p): p is { name: string; description: string } =>
         typeof p?.name === 'string' && typeof p?.description === 'string' && allowedRepos.includes(p.name))
       .map((p) => ({ name: p.name, description: p.description.trim() })),
+  };
+}
+
+/** Validates the job-match answer; null means unusable. */
+export function parseMatchResult(text: string): MatchResult | null {
+  let o: unknown;
+  try {
+    o = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  if (typeof o !== 'object' || o === null) return null;
+  const { score, matched, missing, tips, coverLetter } = o as Record<string, unknown>;
+  if (typeof score !== 'number' || !Number.isFinite(score)) return null;
+  if (!isStrArray(matched) || !isStrArray(missing) || !isStrArray(tips)) return null;
+  if (typeof coverLetter !== 'string' || !coverLetter.trim()) return null;
+  const clean = (a: string[], n: number) => a.map((x) => x.trim()).filter(Boolean).slice(0, n);
+  return {
+    score: Math.min(100, Math.max(0, Math.round(score))),
+    matched: clean(matched, 15),
+    missing: clean(missing, 15),
+    tips: clean(tips, 5),
+    coverLetter: coverLetter.trim(),
   };
 }
