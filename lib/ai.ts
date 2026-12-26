@@ -52,7 +52,8 @@ export function parseAiResult(text: string, allowedRepos: string[]): AiResult | 
   }
   if (typeof o !== 'object' || o === null) return null;
   const { summary, skills, projects } = o as Record<string, unknown>;
-  if (typeof summary !== 'string' || !isStrArray(skills)) return null;
+  if (typeof summary !== 'string' || !summary.trim() || !isStrArray(skills)) return null;
+  if (allowedRepos.length > 0 && !Array.isArray(projects)) return null;
 
   return {
     summary: summary.trim(),

@@ -7,6 +7,14 @@ describe('loadStore', () => {
     expect(loadStore(raw)).toEqual(emptyStore());
   });
 
+  it.each([
+    '{"version":1,"form":{"skills":null,"education":"x"},"results":{}}',
+    '{"version":1,"profile":{},"form":{},"results":{}}',
+    '{"version":1,"form":{},"results":{"ru":{}},"template":"weird"}',
+  ])('repairs broken nested data in %s', (raw) => {
+    expect(loadStore(raw)).toEqual(emptyStore());
+  });
+
   it('round-trips a valid saved store', () => {
     const s: Store = {
       ...emptyStore(),

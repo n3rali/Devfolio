@@ -18,6 +18,7 @@ export default function ResultView({ lang, t, errors, generatingLabel }: Props) 
   const [editing, setEditing] = useState(false);
   const [generating, startGenerating] = useTransition();
   const [error, setError] = useState<ErrorKey | null>(null);
+  const [generation, setGeneration] = useState(0);
   const ai = store.results[lang];
 
   const generate = () => startGenerating(async () => {
@@ -25,6 +26,7 @@ export default function ResultView({ lang, t, errors, generatingLabel }: Props) 
     const r = await requestAi(store.profile, store.form, lang);
     if (typeof r === 'string') return setError(r);
     update((s) => ({ ...s, results: { ...s.results, [lang]: r } }));
+    setGeneration((g) => g + 1);
   });
 
   const editAi = (patch: Partial<AiResult>) =>
@@ -84,15 +86,15 @@ export default function ResultView({ lang, t, errors, generatingLabel }: Props) 
         <div className="toolbar-actions">
           <button type="button" className="btn btn-outlined" aria-pressed={editing} onClick={() => setEditing(!editing)}>{t.editText}</button>
           <Link href={`/${lang}/build`} className="btn btn-outlined">{t.edit}</Link>
-          <button type="button" className="btn btn-outlined" onClick={generate} disabled={generating}>{t.regenerate}</button>
+          <button type="button" className="btn btn-outlined" onClick={() => window.confirm(t.regenerateConfirm) && generate()} disabled={generating}>{t.regenerate}</button>
           <button type="button" className="btn btn-filled" onClick={() => window.print()}>{t.download}</button>
         </div>
       </div>
       <div className="no-print">{status}</div>
 
       {editing && (
-        // key resets the uncontrolled skills input when the language changes
-        <div className="editor no-print" key={lang}>
+        // key resets the uncontrolled skills input when the language or the generated text changes
+        <div className="editor no-print" key={`${lang}-${generation}`}>
           <p className="hint">{t.editHint}</p>
           <label className="field">
             {t.summaryLabel}

@@ -221,8 +221,8 @@ label { font-weight: 500; font-size: .9rem; }
 .t-title { font-size: 1.15rem; color: var(--md-primary); margin-top: 6px; }
 .t-contacts { list-style: none; padding: 0; margin: 14px 0 0; display: flex; flex-wrap: wrap; gap: 6px 20px; color: var(--md-on-surface-variant); }
 .t-summary { font-size: 1.2rem; line-height: 1.6; max-width: 62ch; margin: 32px 0; }
-.t-section { margin-top: 32px; break-inside: avoid; }
-.t-section > h2 { padding-bottom: 6px; border-bottom: 1.5px solid var(--md-on-surface); }
+.t-section { margin-top: 32px; }
+.t-section > h2 { padding-bottom: 6px; border-bottom: 1.5px solid var(--md-on-surface); break-after: avoid; }
 .t-entry { margin-top: 12px; break-inside: avoid; }
 .t-entry-head { display: flex; flex-wrap: wrap; gap: 4px 12px; }
 .t-entry-head > span:last-child:not(:first-child) { margin-left: auto; color: var(--md-on-surface-variant); font-size: .9rem; }

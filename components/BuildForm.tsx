@@ -1,31 +1,17 @@
 'use client';
 
 import { useEffect, useRef, useState, useTransition } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { parseGithubInput } from '@/lib/github';
+import { MAX_REPOS, parseGithubInput, prefill } from '@/lib/github';
 import { useStore } from '@/lib/useStore';
 import type { Dict } from '@/lib/i18n';
 import { requestAi, type ErrorKey } from '@/lib/requestAi';
 import type { FormData, Lang, Profile } from '@/lib/types';
 
-const MAX_REPOS = 6;
-
 const GITHUB_ERRORS: Record<string, ErrorKey> = {
   invalid: 'invalid_input', notFound: 'github_not_found', rateLimit: 'github_rate_limit', upstream: 'github_failed',
 };
-
-/** Fills only empty fields so manual edits survive a profile reload. */
-function prefill(form: FormData, p: Profile): FormData {
-  const languages = [...new Set(p.repos.map((r) => r.language).filter((l): l is string => !!l))];
-  return {
-    ...form,
-    fullName: form.fullName || p.name,
-    location: form.location || p.location,
-    link: form.link || p.blog || `github.com/${p.login}`,
-    skills: form.skills.length ? form.skills : languages,
-    selectedRepos: p.repos.slice(0, MAX_REPOS).map((r) => r.name),
-  };
-}
 
 type Props = { lang: Lang; initialUser: string; t: Dict['form']; errors: Dict['errors'] };
 
@@ -36,6 +22,7 @@ export default function BuildForm({ lang, initialUser, t, errors }: Props) {
   const [loading, startLoading] = useTransition();
   const [generating, startGenerating] = useTransition();
   const [error, setError] = useState<ErrorKey | null>(null);
+  const [ghError, setGhError] = useState<ErrorKey | null>(null);
   const [skillDraft, setSkillDraft] = useState('');
   const autoLoaded = useRef(false);
   const { form, profile } = store;
@@ -43,15 +30,15 @@ export default function BuildForm({ lang, initialUser, t, errors }: Props) {
   const setForm = (patch: Partial<FormData>) => update((s) => ({ ...s, form: { ...s.form, ...patch } }));
 
   const loadProfile = (raw: string) => startLoading(async () => {
-    setError(null);
-    if (!parseGithubInput(raw)) return setError('invalid_input');
+    setGhError(null);
+    if (!parseGithubInput(raw)) return setGhError('invalid_input');
     try {
       const res = await fetch(`/api/github?user=${encodeURIComponent(raw)}`);
       const data = await res.json();
-      if (!res.ok) return setError(GITHUB_ERRORS[data.error] ?? 'github_failed');
-      update((s) => ({ ...s, profile: data as Profile, results: {}, form: prefill(s.form, data as Profile) }));
+      if (!res.ok) return setGhError(GITHUB_ERRORS[data.error] ?? 'github_failed');
+      update((s) => ({ ...s, profile: data as Profile, results: {}, form: prefill(s.form, data as Profile, s.profile?.login) }));
     } catch {
-      setError('network');
+      setGhError('network');
     }
   });
 
@@ -102,6 +89,7 @@ export default function BuildForm({ lang, initialUser, t, errors }: Props) {
           <button className="btn btn-outlined" disabled={loading}>{profile ? t.changeUser : t.load}</button>
         </form>
         {loading && <p className="hint" role="status">{t.loading}</p>}
+        {ghError && <p className="error" role="alert">{errors[ghError]}</p>}
         {profile && !loading && (
           <div className="gh-card">
             {/* eslint-disable-next-line @next/next/no-img-element -- external avatar, size is tiny */}
@@ -228,6 +216,7 @@ export default function BuildForm({ lang, initialUser, t, errors }: Props) {
         <button type="button" className="btn btn-filled btn-big" onClick={generate} disabled={generating || loading}>
           {t.generate}
         </button>
+        {store.results[lang] && <Link href={`/${lang}/result`} className="btn btn-outlined">{t.backToResult}</Link>}
       </div>
     </div>
   );

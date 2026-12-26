@@ -43,6 +43,15 @@ describe('parseAiResult', () => {
     expect(parseAiResult(t, ['almaty-bus'])).toBeNull();
   });
 
+  it('rejects an empty summary', () => {
+    expect(parseAiResult(JSON.stringify({ ...ok, summary: '  ' }), ['almaty-bus'])).toBeNull();
+  });
+
+  it('rejects an answer without projects when repos were sent', () => {
+    expect(parseAiResult(JSON.stringify({ ...ok, projects: undefined }), ['almaty-bus'])).toBeNull();
+    expect(parseAiResult(JSON.stringify({ ...ok, projects: undefined }), [])).not.toBeNull();
+  });
+
   it('trims strings and drops projects that were not sent', () => {
     const r = parseAiResult(JSON.stringify({ ...ok, projects: [...ok.projects, { name: 'invented', description: 'x' }] }), ['almaty-bus']);
     expect(r).toEqual({ summary: 'Hi', skills: ['React'], projects: [{ name: 'almaty-bus', description: 'd' }] });

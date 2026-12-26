@@ -33,7 +33,7 @@ export async function POST(request: Request) {
         model: process.env.DEEPSEEK_MODEL || 'deepseek-flash',
         messages: buildMessages(profile, form, body.lang),
         response_format: { type: 'json_object' },
-        temperature: 0.5,
+        temperature: 0.5, max_tokens: 4000,
       }),
       signal: AbortSignal.timeout(45_000),
     });

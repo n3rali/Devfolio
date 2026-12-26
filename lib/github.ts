@@ -1,4 +1,4 @@
-import type { Profile } from './types';
+import type { FormData, Profile } from './types';
 
 export type GhUser = { login: string; name: string | null; avatar_url: string; bio: string | null; location: string | null; blog: string | null };
 export type GhRepo = { name: string; description: string | null; language: string | null; stargazers_count: number; html_url: string; fork: boolean };
@@ -33,5 +33,25 @@ export function mapGithub(user: GhUser, repos: GhRepo[]): Profile {
       .filter((r) => !r.fork)
       .sort((a, b) => b.stargazers_count - a.stargazers_count)
       .map((r) => ({ name: r.name, description: r.description, language: r.language, stars: r.stargazers_count, url: r.html_url })),
+  };
+}
+
+export const MAX_REPOS = 6;
+
+/**
+ * Merges a loaded GitHub profile into the form. Same login: fills only empty fields so manual edits survive.
+ * Different login: GitHub-derived fields are replaced so two people's data never mix.
+ */
+export function prefill(form: FormData, p: Profile, prevLogin: string | undefined): FormData {
+  const keep = !prevLogin || prevLogin.toLowerCase() === p.login.toLowerCase();
+  const languages = [...new Set(p.repos.map((r) => r.language).filter((l): l is string => !!l))];
+  const pick = <T,>(current: T, fresh: T, empty: boolean) => (keep && !empty ? current : fresh);
+  return {
+    ...form,
+    fullName: pick(form.fullName, p.name, !form.fullName),
+    location: pick(form.location, p.location, !form.location),
+    link: pick(form.link, p.blog || `github.com/${p.login}`, !form.link),
+    skills: pick(form.skills, languages, !form.skills.length),
+    selectedRepos: p.repos.slice(0, MAX_REPOS).map((r) => r.name),
   };
 }
