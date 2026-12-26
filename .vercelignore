@@ -1,0 +1,5 @@
+.env*
+.superpowers
+logos
+node_modules
+.next
