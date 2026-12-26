@@ -1,14 +1,14 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Golos_Text, Unbounded } from 'next/font/google';
+import { Golos_Text, Onest } from 'next/font/google';
 import { notFound } from 'next/navigation';
 import LangSwitch from '@/components/LangSwitch';
 import { getDictionary, isLang, LOCALES } from '@/lib/i18n';
 import '../globals.css';
 
 const body = Golos_Text({ subsets: ['latin', 'cyrillic', 'cyrillic-ext'], variable: '--font-body' });
-const display = Unbounded({ subsets: ['latin', 'cyrillic', 'cyrillic-ext'], variable: '--font-display' });
+const display = Onest({ subsets: ['latin', 'cyrillic', 'cyrillic-ext'], variable: '--font-display' });
 
 export const dynamicParams = false;
 
