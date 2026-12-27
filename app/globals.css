@@ -153,7 +153,7 @@ label { font-weight: 500; font-size: .9rem; }
   margin: 0; padding: 16px; border: 1px solid var(--md-outline); border-radius: var(--shape-md);
   display: grid; gap: 12px; justify-items: start;
 }
-.row-block > * { width: 100%; }
+.row-block > :not(.sr-only) { width: 100%; }
 .row-block > .btn { width: auto; }
 .panel > .btn { justify-self: start; }
 
