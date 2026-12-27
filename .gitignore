@@ -41,3 +41,8 @@ yarn-error.log*
 next-env.d.ts
 !.env.example
 .superpowers
+/promo/shots
+/promo/frames
+/promo/stills
+/promo/music.wav
+/promo/node_modules

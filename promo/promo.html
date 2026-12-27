@@ -1,0 +1,60 @@
+<!doctype html><html lang="kk"><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500&family=Onest:wght@600;700;800&display=block" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+body{width:1920px;height:1080px;overflow:hidden;background:#fff;font:400 34px/1.45 'Golos Text';color:#000}
+.s{position:absolute;inset:0;overflow:hidden;display:none}
+h1,h2,b{font-family:Onest;font-weight:700;letter-spacing:-.025em}
+.dark{background:#000;color:#fff}.blue{background:#00739e;color:#fff}
+.mask{display:block;overflow:hidden;padding:.06em 0 .16em;margin-bottom:-.1em}.mask>span{display:block}
+.big{font-size:148px;line-height:1.08}
+.cap{position:absolute;left:110px;top:0;height:1080px;width:640px;display:flex;flex-direction:column;justify-content:center}
+.cap h2{font-size:80px;line-height:1.1}.cap p{margin-top:26px;color:#4a5059;font-size:34px}
+.win{position:absolute;overflow:hidden;background:#fff;border:3px solid #000;border-radius:20px;box-shadow:22px 22px 0 #00739e}
+.win img{position:absolute;transform-origin:0 0}
+.c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+#cur{position:absolute;width:46px;height:46px;border-radius:50%;background:#000;opacity:.85}
+#ring{position:absolute;border:5px solid #00739e;border-radius:50%}
+#names{list-style:none;padding:0;margin-top:44px;font:600 42px/1.7 Onest;color:#b4bac3}
+#names li{position:relative}
+#url{margin-top:52px;padding:20px 46px;border-radius:99px;background:#00739e;color:#fff;font:600 44px Onest}
+</style>
+<div class="s dark" id="s1"><div class="c" style="align-items:flex-start;padding-left:160px;text-align:left"><h1 class="big"><span class="mask"><span id="a1">Кодыңыз GitHub-та.</span></span><span class="mask"><span id="a2">Ал түйіндемеңіз ше?</span></span></h1></div></div>
+<div class="s" id="s2"><div class="c" style="flex-direction:row;gap:56px"><img id="m2" src="shots/mark-big.png" height="330"><h1 style="font-size:210px"><span class="mask"><span id="n2">Devfolio</span></span></h1></div></div>
+<div class="s" id="s3"><div class="cap"><h2><span class="mask"><span>GitHub</span></span><span class="mask"><span>сілтемесін</span></span><span class="mask"><span>қойыңыз</span></span></h2></div><div class="win" style="left:780px;top:180px;width:1280px;height:720px"><div id="z3" style="position:absolute;inset:0;transform-origin:0 0"><img id="i3" src="shots/land-00.png" width="1280"><div id="ring"></div><div id="cur"></div></div></div></div>
+<div class="s" id="s4"><div class="cap"><h2><span class="mask"><span>Оқуыңыз бен</span></span><span class="mask"><span>тәжірибеңізді</span></span><span class="mask"><span>қосыңыз</span></span></h2></div><div class="win" style="left:820px;top:110px;width:960px;height:1100px"><img id="i4" src="shots/form.png" width="1408" style="left:-66px"></div></div>
+<div class="s" id="s5"><div class="cap"><h2><span class="mask"><span>Мәтінді</span></span><span class="mask"><span>ЖИ жазады</span></span></h2><p id="p5">Тек өз деректеріңізге сүйеніп</p></div><div class="win" style="left:820px;top:110px;width:990px;height:1100px"><img id="i5" src="shots/minimal.png" width="1300" style="left:-60px"><div id="cover" style="position:absolute;left:0;right:0;bottom:0;background:#fff;border-top:5px solid #00739e"></div></div></div>
+<div class="s" id="s6"><div class="cap"><h2><span class="mask"><span>Үлгіні</span></span><span class="mask"><span>таңдаңыз</span></span></h2><ul id="names"><li>Қатаң<li>Карточкалар<li>Заманауи<li>Гарвард үлгісі</ul></div><div class="win" id="w6" style="left:850px;top:90px;width:900px;height:1130px"></div></div>
+<div class="s" id="s7"><div class="cap" style="width:760px"><h2><span class="mask"><span>Вакансиямен</span></span><span class="mask"><span>салыстырыңыз</span></span></h2><b id="score" style="font-size:270px;line-height:1.05;color:#00739e;margin-top:24px;font-variant-numeric:tabular-nums"></b><p id="p7" style="margin-top:6px">Ілеспе хат та дайын</p></div><div class="win" style="left:930px;top:165px;width:880px;height:750px"><img id="i7" src="shots/job.png" width="820" style="left:30px"></div></div>
+<div class="s blue" id="s8"><div class="c"><h1 style="font-size:230px;line-height:1.08"><span class="mask"><span id="l1">Қазақша.</span></span><span class="mask"><span id="l2">Орысша.</span></span></h1></div></div>
+<div class="s" id="s9"><div class="c"><img id="m9" src="shots/mark-big.png" height="230"><h1 style="font-size:130px;margin-top:22px"><span class="mask"><span id="n9">Devfolio</span></span></h1><p id="t9" style="font-size:46px;color:#4a5059">GitHub-тан дайын түйіндемеге дейін</p><div id="url">devfolio-eight-kappa.vercel.app</div></div></div>
+<script>
+const $=i=>document.getElementById(i),cl=x=>Math.min(1,Math.max(0,x)),P=(t,a,d)=>cl((t-a)/d);
+const out=x=>1-(1-x)**4,io=x=>x<.5?4*x**3:1-(-2*x+2)**3/2,mix=(a,b,x)=>a+(b-a)*x;
+const up=(el,t,a,d=.55)=>el.style.transform=`translateY(${mix(120,0,out(P(t,a,d)))}%)`;
+const cap=(id,t)=>document.querySelectorAll(`#${id} .cap .mask>span`).forEach((e,i)=>up(e,t,i*.09));
+const fade=(el,t,a,d=.4)=>{const x=out(P(t,a,d));el.style.opacity=x;el.style.transform=`translateY(${mix(24,0,x)}px)`};
+const slide=(id,t)=>{const w=document.querySelector(`#${id} .win`);w.style.transform=`translateY(${mix(1000,0,out(P(t,0,.7)))}px)`};
+const T=[0,4,6,10,14,18,22,26,28,32],META=window.META||{};
+const shots=['minimal','cards','modern','harvard'];
+shots.forEach((n,i)=>{const e=new Image;e.src=`shots/${n}.png`;e.id='t'+i;e.width=i<2?1180:890;e.style.left=i<2?'-56px':'2px';e.style.top=i<2?'-176px':'0';$('w6').append(e)});
+const land=[];for(let i=0;i<=23;i++){const e=new Image;e.src=`shots/land-${String(i).padStart(2,'0')}.png`;land.push(e)}
+const S={
+ s1(t){up($('a1'),t,.1,.7);up($('a2'),t,2,.7)},
+ s2(t){const x=out(P(t,0,.6));$('m2').style.transform=`scale(${mix(.55,1,x)}) rotate(${mix(-14,0,x)}deg)`;$('m2').style.opacity=P(t,0,.1);up($('n2'),t,.2)},
+ s3(t){cap('s3',t);slide('s3',t);const n=Math.round(23*P(t,.9,1.6));$('i3').src=land[n].src;
+  const I=META.input,U=META.btn,z=io(P(t,.5,.9)),k=mix(1,1.7,z);
+  $('z3').style.transform=`translate(${-z*(I.x*k-90)}px,${-z*((I.y+25)*k-326)}px) scale(${k})`;
+  const m=io(P(t,2.55,.6)),x=mix(I.x+300,U.x+U.width/2,m),y=mix(I.y+170,U.y+U.height/2,m),pr=P(t,3.2,.12)*(1-P(t,3.32,.15));
+  Object.assign($('cur').style,{left:x-16+'px',top:y-16+'px',width:'32px',height:'32px',opacity:.85*P(t,2.5,.15),transform:`scale(${1-.35*pr})`});
+  const r=P(t,3.28,.5),R=16+r*60;Object.assign($('ring').style,{left:x-R+'px',top:y-R+'px',width:2*R+'px',height:2*R+'px',opacity:r>0?1-r:0})},
+ s4(t){cap('s4',t);slide('s4',t);$('i4').style.top=mix(-190,-1010,io(P(t,.7,2.7)))+'px'},
+ s5(t){cap('s5',t);slide('s5',t);fade($('p5'),t,.5);const x=P(t,.6,2.4);$('i5').style.top=mix(-192,-330,io(P(t,1.2,2.4)))+'px';$('cover').style.top=mix(200,1120,x)+'px'},
+ s6(t){cap('s6',t);const k=Math.min(3,Math.floor(t+1e-6)),u=t-k;if(k==0)slide('s6',t);else $('w6').style.transform=`scale(${mix(1.035,1,out(P(u,0,.35)))})`;
+  shots.forEach((_,i)=>$('t'+i).style.display=i==k?'block':'none');[...$('names').children].forEach((l,i)=>{l.style.color=i==k?'#000':'#b4bac3'})},
+ s7(t){cap('s7',t);slide('s7',t);const x=out(P(t,.4,1.5));$('score').textContent=Math.round(META.score*x)+'%';fade($('p7'),t,2);$('i7').style.top=mix(-117,-205,io(P(t,1.7,1.3)))+'px'},
+ s8(t){up($('l1'),t,0,.45);up($('l2'),t,1,.45)},
+ s9(t){const x=out(P(t,0,.6));$('m9').style.transform=`scale(${mix(.6,1,x)})`;$('m9').style.opacity=P(t,0,.1);up($('n9'),t,.2);fade($('t9'),t,.6);fade($('url'),t,1)}};
+window.ready=async()=>{await Promise.all(['700 80px Onest','600 44px Onest','400 34px "Golos Text"'].map(f=>document.fonts.load(f,'Қазақша Devfolio ңғүұқөһәі')));await Promise.all([...document.images,...land].map(i=>i.src?i.decode():0))};
+window.seek=async t=>{const k=Math.min(8,T.findLastIndex(x=>t+1e-6>=x));document.querySelectorAll('.s').forEach((e,i)=>e.style.display=i==k?'block':'none');S['s'+(k+1)](t-T[k]);await $('i3').decode().catch(()=>0)};
+</script>
