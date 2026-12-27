@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { getDictionary } from '@/lib/i18n';
 import type { Lang } from '@/lib/types';
 
@@ -35,6 +36,16 @@ export default async function Landing({ params }: PageProps<'/[lang]'>) {
           </div>
           <figcaption>{t.sampleLabel}</figcaption>
         </figure>
+      </section>
+
+      <section className="features">
+        <h2>{t.featuresTitle}</h2>
+        <ul>
+          {t.features.map((f) => (
+            <li key={f.title}><h3>{f.title}</h3><p>{f.text}</p></li>
+          ))}
+        </ul>
+        <Link href={`/${lang}/check`} className="btn btn-outlined">{t.checkCta}</Link>
       </section>
 
       <section className="steps">

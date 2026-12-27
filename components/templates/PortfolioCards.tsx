@@ -1,5 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- GitHub avatar, external host; print needs a plain img */
-import { Contacts, Skills, Timeline, projectsOf, type TemplateProps } from './shared';
+import { Contacts, Skills, Stack, Timeline, projectsOf, type TemplateProps } from './shared';
 
 export default function PortfolioCards({ profile, form, ai, s }: TemplateProps) {
   return (
@@ -14,6 +14,7 @@ export default function PortfolioCards({ profile, form, ai, s }: TemplateProps) 
       </header>
       <p className="t-summary">{ai.summary}</p>
       <section className="t-section"><h2>{s.skills}</h2><Skills ai={ai} /></section>
+      <Stack profile={profile} ai={ai} s={s} />
       {ai.projects.length > 0 && (
         <section className="t-section">
           <h2>{s.projects}</h2>

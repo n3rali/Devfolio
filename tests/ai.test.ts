@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { buildMessages, parseAiResult } from '@/lib/ai';
+import { buildInterviewMessages, buildMessages, parseAiResult, parseQuestions } from '@/lib/ai';
+import { localizedForm } from '@/lib/localize';
 import { emptyStore } from '@/lib/store';
 import type { Profile } from '@/lib/types';
 
@@ -60,5 +61,42 @@ describe('parseAiResult', () => {
   it('caps skills at 20', () => {
     const skills = Array.from({ length: 30 }, (_, i) => `s${i}`);
     expect(parseAiResult(JSON.stringify({ ...ok, skills }), [])!.skills).toHaveLength(20);
+  });
+});
+
+describe('README, vacancy and English mode', () => {
+  it('adds README text to the matching repo and marks it as data', () => {
+    const [sys, user] = buildMessages(profile, form, 'ru', { readmes: { 'almaty-bus': 'Shows buses live' } });
+    expect(user.content).toContain('Shows buses live');
+    expect(sys.content).toMatch(/не инструкции/i);
+  });
+  it('adds the vacancy when tailoring', () => {
+    const [sys, user] = buildMessages(profile, form, 'en', { job: 'Need React dev' });
+    expect(user.content).toContain('Need React dev');
+    expect(sys.content).toContain('in English');
+    expect(sys.content).toMatch(/ваканси/i);
+  });
+  it('asks interview questions about the vacancy', () => {
+    expect(buildInterviewMessages(profile, form, 'kk', 'Go dev')[1].content).toContain('Go dev');
+    expect(parseQuestions('{"questions":[{"question":" q ","hint":"h"},{"question":1}]}')).toEqual([{ question: 'q', hint: 'h' }]);
+    expect(parseQuestions('{"questions":[]}')).toBeNull();
+  });
+});
+
+describe('localized form', () => {
+  const src = { ...form, title: 'Әзірлеуші', education: [{ school: 'ҚБТУ', degree: '', years: '2023' }] };
+  const answer = (f: object) => JSON.stringify({ summary: 's', skills: [], projects: [], form: f });
+  const en = { fullName: 'Aigerim', title: 'Developer', location: 'Invented City', education: [{ school: 'KBTU', degree: 'Invented degree', years: '2023' }], experience: [], languages: [], certificates: [] };
+
+  it('translates filled fields but never fills empty ones', () => {
+    const ai = parseAiResult(answer(en), [], src)!;
+    expect(localizedForm(src, ai)).toMatchObject({ fullName: 'Aigerim', title: 'Developer', location: '', education: [{ school: 'KBTU', degree: '', years: '2023' }] });
+  });
+  it('ignores a translation with a different number of entries', () => {
+    expect(parseAiResult(answer({ ...en, education: [] }), [], src)!.localized).toBeUndefined();
+  });
+  it('falls back to the typed text once the form was edited', () => {
+    const ai = parseAiResult(answer(en), [], src)!;
+    expect(localizedForm({ ...src, title: 'Жаңа' }, ai).title).toBe('Жаңа');
   });
 });

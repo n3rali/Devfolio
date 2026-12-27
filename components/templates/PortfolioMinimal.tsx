@@ -1,4 +1,4 @@
-import { Contacts, Skills, Timeline, projectsOf, type TemplateProps } from './shared';
+import { Contacts, Skills, Stack, Timeline, projectsOf, type TemplateProps } from './shared';
 
 export default function PortfolioMinimal({ profile, form, ai, s }: TemplateProps) {
   return (
@@ -24,6 +24,7 @@ export default function PortfolioMinimal({ profile, form, ai, s }: TemplateProps
         </section>
       )}
       <section className="t-section"><h2>{s.skills}</h2><Skills ai={ai} /></section>
+      <Stack profile={profile} ai={ai} s={s} />
       <Timeline form={form} s={s} />
     </article>
   );

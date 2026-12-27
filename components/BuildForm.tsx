@@ -6,12 +6,9 @@ import { useRouter } from 'next/navigation';
 import { MAX_REPOS, parseGithubInput, prefill } from '@/lib/github';
 import { useStore } from '@/lib/useStore';
 import type { Dict } from '@/lib/i18n';
-import { requestAi, type ErrorKey } from '@/lib/requestAi';
-import type { FormData, Lang, Profile } from '@/lib/types';
-
-const GITHUB_ERRORS: Record<string, ErrorKey> = {
-  invalid: 'invalid_input', notFound: 'github_not_found', rateLimit: 'github_rate_limit', upstream: 'github_failed',
-};
+import { requestAi, requestProfile, type ErrorKey } from '@/lib/requestAi';
+import type { FormData, Lang } from '@/lib/types';
+import { Field, RowSection } from './FormFields';
 
 type Props = { lang: Lang; initialUser: string; t: Dict['form']; errors: Dict['errors'] };
 
@@ -32,14 +29,9 @@ export default function BuildForm({ lang, initialUser, t, errors }: Props) {
   const loadProfile = (raw: string) => startLoading(async () => {
     setGhError(null);
     if (!parseGithubInput(raw)) return setGhError('invalid_input');
-    try {
-      const res = await fetch(`/api/github?user=${encodeURIComponent(raw)}`);
-      const data = await res.json();
-      if (!res.ok) return setGhError(GITHUB_ERRORS[data.error] ?? 'github_failed');
-      update((s) => ({ ...s, profile: data as Profile, results: {}, form: prefill(s.form, data as Profile, s.profile?.login) }));
-    } catch {
-      setGhError('network');
-    }
+    const p = await requestProfile(raw);
+    if (typeof p === 'string') return setGhError(p);
+    update((s) => ({ ...s, profile: p, results: {}, form: prefill(s.form, p, s.profile?.login) }));
   });
 
   // Auto-load the profile from ?u= once, unless it is the one already saved.
@@ -53,7 +45,7 @@ export default function BuildForm({ lang, initialUser, t, errors }: Props) {
 
   const generate = () => startGenerating(async () => {
     setError(null);
-    const r = await requestAi(profile, form, lang);
+    const r = await requestAi('resume', profile, form, lang);
     if (typeof r === 'string') return setError(r);
     update((s) => ({ ...s, results: { ...s.results, [lang]: r } }));
     router.push(`/${lang}/result`);
@@ -69,12 +61,6 @@ export default function BuildForm({ lang, initialUser, t, errors }: Props) {
     const sel = form.selectedRepos;
     setForm({ selectedRepos: sel.includes(name) ? sel.filter((n) => n !== name) : [...sel, name] });
   }
-
-  function setRow<K extends 'education' | 'experience'>(key: K, i: number, patch: Partial<FormData[K][number]>) {
-    setForm({ [key]: form[key].map((row, j) => (j === i ? { ...row, ...patch } : row)) } as Partial<FormData>);
-  }
-  const removeRow = (key: 'education' | 'experience', i: number) =>
-    setForm({ [key]: form[key].filter((_, j) => j !== i) } as Partial<FormData>);
 
   if (!hydrated) return <div className="page"><p className="hint">{t.loading}</p></div>;
 
@@ -138,45 +124,26 @@ export default function BuildForm({ lang, initialUser, t, errors }: Props) {
         <p id="skills-hint" className="hint">{t.skillsHint}</p>
       </section>
 
-      <section className="panel" aria-labelledby="edu-title">
-        <h2 id="edu-title">{t.educationTitle}</h2>
-        {form.education.map((row, i) => (
-          <fieldset key={i} className="row-block">
-            <legend className="sr-only">{`${t.educationTitle} ${i + 1}`}</legend>
-            <div className="grid-3">
-              <Field id={`edu-school-${i}`} label={t.school} value={row.school} onChange={(v) => setRow('education', i, { school: v })} />
-              <Field id={`edu-degree-${i}`} label={t.degree} value={row.degree} onChange={(v) => setRow('education', i, { degree: v })} />
-              <Field id={`edu-years-${i}`} label={t.years} value={row.years} onChange={(v) => setRow('education', i, { years: v })} placeholder="2023–2027" />
-            </div>
-            <button type="button" className="btn btn-text" onClick={() => removeRow('education', i)}>{t.remove}</button>
-          </fieldset>
-        ))}
-        <button type="button" className="btn btn-outlined" onClick={() => setForm({ education: [...form.education, { school: '', degree: '', years: '' }] })}>
-          {t.addEducation}
-        </button>
-      </section>
-
-      <section className="panel" aria-labelledby="exp-title">
-        <h2 id="exp-title">{t.experienceTitle}</h2>
-        {form.experience.map((row, i) => (
-          <fieldset key={i} className="row-block">
-            <legend className="sr-only">{`${t.experienceTitle} ${i + 1}`}</legend>
-            <div className="grid-3">
-              <Field id={`exp-company-${i}`} label={t.company} value={row.company} onChange={(v) => setRow('experience', i, { company: v })} />
-              <Field id={`exp-role-${i}`} label={t.role} value={row.role} onChange={(v) => setRow('experience', i, { role: v })} />
-              <Field id={`exp-period-${i}`} label={t.period} value={row.period} onChange={(v) => setRow('experience', i, { period: v })} />
-            </div>
-            <div className="field">
-              <label htmlFor={`exp-desc-${i}`}>{t.description}</label>
-              <textarea id={`exp-desc-${i}`} value={row.description} onChange={(e) => setRow('experience', i, { description: e.target.value })} />
-            </div>
-            <button type="button" className="btn btn-text" onClick={() => removeRow('experience', i)}>{t.remove}</button>
-          </fieldset>
-        ))}
-        <button type="button" className="btn btn-outlined" onClick={() => setForm({ experience: [...form.experience, { company: '', role: '', period: '', description: '' }] })}>
-          {t.addExperience}
-        </button>
-      </section>
+      <RowSection
+        id="edu" title={t.educationTitle} add={t.addEducation} remove={t.remove}
+        rows={form.education} onChange={(education) => setForm({ education })}
+        fields={[{ key: 'school', label: t.school }, { key: 'degree', label: t.degree }, { key: 'years', label: t.years, placeholder: '2023–2027' }]}
+      />
+      <RowSection
+        id="exp" title={t.experienceTitle} add={t.addExperience} remove={t.remove}
+        rows={form.experience} onChange={(experience) => setForm({ experience })}
+        fields={[{ key: 'company', label: t.company }, { key: 'role', label: t.role }, { key: 'period', label: t.period }, { key: 'description', label: t.description, multiline: true }]}
+      />
+      <RowSection
+        id="lang" title={t.languagesTitle} add={t.addLanguage} remove={t.remove}
+        rows={form.languages} onChange={(languages) => setForm({ languages })}
+        fields={[{ key: 'name', label: t.languageName }, { key: 'level', label: t.languageLevel, placeholder: 'B2' }]}
+      />
+      <RowSection
+        id="cert" title={t.certificatesTitle} add={t.addCertificate} remove={t.remove}
+        rows={form.certificates} onChange={(certificates) => setForm({ certificates })}
+        fields={[{ key: 'name', label: t.certificateName }, { key: 'issuer', label: t.certificateIssuer }, { key: 'year', label: t.certificateYear }]}
+      />
 
       {profile && (
         <section className="panel" aria-labelledby="repos-title">
@@ -218,17 +185,6 @@ export default function BuildForm({ lang, initialUser, t, errors }: Props) {
         </button>
         {store.results[lang] && <Link href={`/${lang}/result`} className="btn btn-outlined">{t.backToResult}</Link>}
       </div>
-    </div>
-  );
-}
-
-type FieldProps = { id: string; label: string; value: string; onChange: (v: string) => void; type?: string; placeholder?: string; required?: boolean };
-
-function Field({ id, label, value, onChange, type = 'text', placeholder, required }: FieldProps) {
-  return (
-    <div className="field">
-      <label htmlFor={id}>{label}</label>
-      <input id={id} type={type} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} required={required} />
     </div>
   );
 }

@@ -36,6 +36,10 @@ export default async function LangLayout({ children, params }: LayoutProps<'/[la
             <Image src="/mark.png" alt="" width={36} height={36} priority />
             <span>Devfolio</span>
           </Link>
+          <nav className="site-nav" aria-label={t.header.nav}>
+            <Link href={`/${lang}/check`}>{t.header.check}</Link>
+            <Link href={`/${lang}/jobs`}>{t.header.jobs}</Link>
+          </nav>
           <LangSwitch lang={lang} label={t.header.lang} />
         </header>
         <main>{children}</main>

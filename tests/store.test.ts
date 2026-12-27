@@ -15,6 +15,12 @@ describe('loadStore', () => {
     expect(loadStore(raw)).toEqual(emptyStore());
   });
 
+  it('drops broken jobs and keeps good ones', () => {
+    const match = { title: 'T', score: 1, matched: [], missing: [], tips: [], coverLetter: 'l' };
+    const raw = JSON.stringify({ ...emptyStore(), jobs: [{ id: '1' }, null, { id: '2', text: 't', status: 'weird', createdAt: '', match }] });
+    expect(loadStore(raw).jobs).toEqual([{ id: '2', text: 't', status: 'saved', createdAt: '', match }]);
+  });
+
   it('round-trips a valid saved store', () => {
     const s: Store = {
       ...emptyStore(),
@@ -22,6 +28,11 @@ describe('loadStore', () => {
       results: { kk: { summary: 'x', skills: ['React'], projects: [{ name: 'p', description: 'd' }] } },
       template: 'cards',
       resumeTemplate: 'harvard',
+      jobs: [{
+        id: '1', text: 'job', status: 'applied', createdAt: '2026-12-27', match: { title: 'Dev', score: 50, matched: ['a'], missing: [], tips: [], coverLetter: 'l' },
+        questions: [{ question: 'q', hint: 'h' }],
+        tailored: { lang: 'en', ai: { summary: 's', skills: [], projects: [] } },
+      }],
     };
     expect(loadStore(JSON.stringify(s))).toEqual(s);
   });

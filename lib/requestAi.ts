@@ -1,30 +1,34 @@
 import type { Dict } from './i18n';
-import type { AiResult, FormData, Lang, MatchResult, Profile } from './types';
+import type { AiResult, DocLang, FormData, MatchResult, Profile, Question } from './types';
 
 export type ErrorKey = keyof Dict['errors'];
 
-const AI_ERRORS: Record<string, ErrorKey> = { ai: 'ai_failed', config: 'ai_not_configured', invalid: 'bad_request' };
+const AI_ERRORS: Record<string, ErrorKey> = { ai: 'ai_failed', config: 'ai_not_configured', invalid: 'bad_request', limit: 'ai_limit' };
+const GITHUB_ERRORS: Record<string, ErrorKey> = {
+  invalid: 'invalid_input', notFound: 'github_not_found', rateLimit: 'github_rate_limit', upstream: 'github_failed',
+};
 
-async function post<T>(body: object): Promise<T | ErrorKey> {
+async function call<T>(url: string, errors: Record<string, ErrorKey>, fallback: ErrorKey, init?: RequestInit): Promise<T | ErrorKey> {
   try {
-    const res = await fetch('/api/generate', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    });
+    const res = await fetch(url, init);
     const data = await res.json();
-    return res.ok ? (data as T) : (AI_ERRORS[data.error] ?? 'ai_failed');
+    return res.ok ? (data as T) : (errors[data.error] ?? fallback);
   } catch {
     return 'network';
   }
 }
 
+type Tasks = { resume: AiResult; tailor: AiResult; match: MatchResult; interview: Question[] };
+
 /** Calls /api/generate; returns the result or a dictionary error key. */
-export async function requestAi(profile: Profile | null, form: FormData, lang: Lang): Promise<AiResult | ErrorKey> {
+export async function requestAi<T extends keyof Tasks>(task: T, profile: Profile | null, form: FormData, lang: DocLang, job?: string): Promise<Tasks[T] | ErrorKey> {
   if (!form.fullName.trim()) return 'bad_request';
-  return post<AiResult>({ profile, form, lang });
+  return call<Tasks[T]>('/api/generate', AI_ERRORS, 'ai_failed', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ task, profile, form, lang, job }),
+  });
 }
 
-/** Same route in job-match mode: compares the candidate with a vacancy text. */
-export const requestMatch = (profile: Profile | null, form: FormData, lang: Lang, job: string) =>
-  post<MatchResult>({ profile, form, lang, job });
+export const requestProfile = (user: string) =>
+  call<Profile>(`/api/github?user=${encodeURIComponent(user)}`, GITHUB_ERRORS, 'github_failed');

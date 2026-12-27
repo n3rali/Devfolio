@@ -28,7 +28,7 @@ describe('parseMatchResult', () => {
   const ok = { score: 72.6, matched: ['React'], missing: ['Redux'], tips: ['t1'], coverLetter: '  Здравствуйте!  ' };
 
   it('normalises a valid answer', () => {
-    expect(parseMatchResult(JSON.stringify(ok))).toEqual({ score: 73, matched: ['React'], missing: ['Redux'], tips: ['t1'], coverLetter: 'Здравствуйте!' });
+    expect(parseMatchResult(JSON.stringify(ok))).toEqual({ title: '', score: 73, matched: ['React'], missing: ['Redux'], tips: ['t1'], coverLetter: 'Здравствуйте!' });
   });
 
   it('clamps the score to 0..100', () => {

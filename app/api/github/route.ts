@@ -1,3 +1,4 @@
+import { hasReadme } from '@/lib/readme';
 import { mapGithub, parseGithubInput, type GhRepo, type GhUser } from '@/lib/github';
 
 const err = (error: string, status: number) => Response.json({ error }, { status });
@@ -19,7 +20,9 @@ export async function GET(request: Request) {
       if ((res.status === 403 || res.status === 429) && res.headers.get('x-ratelimit-remaining') === '0') return err('rateLimit', 429);
       if (!res.ok) return err('upstream', 502);
     }
-    return Response.json(mapGithub((await userRes.json()) as GhUser, (await reposRes.json()) as GhRepo[]));
+    const profile = mapGithub((await userRes.json()) as GhUser, (await reposRes.json()) as GhRepo[]);
+    const found = await Promise.all(profile.repos.slice(0, 7).map((r) => hasReadme(profile.login, r.name)));
+    return Response.json({ ...profile, repos: profile.repos.map((r, i) => (i < found.length ? { ...r, hasReadme: found[i] } : r)) });
   } catch {
     return err('upstream', 502);
   }

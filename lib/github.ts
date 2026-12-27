@@ -1,9 +1,11 @@
 import type { FormData, Profile } from './types';
 
 export type GhUser = { login: string; name: string | null; avatar_url: string; bio: string | null; location: string | null; blog: string | null };
-export type GhRepo = { name: string; description: string | null; language: string | null; stargazers_count: number; html_url: string; fork: boolean };
+export type GhRepo = { name: string; description: string | null; language: string | null; stargazers_count: number; html_url: string; fork: boolean; homepage?: string | null; topics?: string[]; pushed_at?: string | null };
 
 const LOGIN = /^[a-zA-Z0-9](?:[a-zA-Z0-9]|-(?=[a-zA-Z0-9])){0,38}$/;
+
+export const isLogin = (s: string) => LOGIN.test(s);
 
 /** Accepts a bare login, "@login" or a github.com profile URL; anything else is null. */
 export function parseGithubInput(input: string): string | null {
@@ -32,7 +34,8 @@ export function mapGithub(user: GhUser, repos: GhRepo[]): Profile {
     repos: repos
       .filter((r) => !r.fork)
       .sort((a, b) => b.stargazers_count - a.stargazers_count)
-      .map((r) => ({ name: r.name, description: r.description, language: r.language, stars: r.stargazers_count, url: r.html_url })),
+      .map((r) => ({ name: r.name, description: r.description, language: r.language, stars: r.stargazers_count, url: r.html_url,
+        ...(r.homepage && { homepage: r.homepage }), ...(r.topics?.length && { topics: r.topics }), ...(r.pushed_at && { pushedAt: r.pushed_at }) })),
   };
 }
 

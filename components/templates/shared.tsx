@@ -20,6 +20,28 @@ export function Contacts({ form }: { form: FormData }) {
   );
 }
 
+/** Certificates and spoken languages, shared by every template. */
+export function Extras({ form, s, className = 't-section' }: Pick<TemplateProps, 'form' | 's'> & { className?: string }) {
+  const certs = form.certificates.filter((c) => c.name);
+  const langs = form.languages.filter((l) => l.name);
+  return (
+    <>
+      {certs.length > 0 && (
+        <section className={className}>
+          <h2>{s.certificates}</h2>
+          {certs.map((c, i) => <p key={i} className="t-entry">{[c.name, c.issuer, c.year].filter(Boolean).join(', ')}</p>)}
+        </section>
+      )}
+      {langs.length > 0 && (
+        <section className={className}>
+          <h2>{s.languages}</h2>
+          <p>{langs.map((l) => (l.level ? `${l.name} (${l.level})` : l.name)).join(', ')}</p>
+        </section>
+      )}
+    </>
+  );
+}
+
 export function Timeline({ form, s }: Pick<TemplateProps, 'form' | 's'>) {
   const exp = form.experience.filter((e) => e.company || e.role);
   const edu = form.education.filter((e) => e.school);
@@ -47,7 +69,24 @@ export function Timeline({ form, s }: Pick<TemplateProps, 'form' | 's'>) {
           ))}
         </section>
       )}
+      <Extras form={form} s={s} />
     </>
+  );
+}
+
+/** Share of programming languages across the projects shown, as a labelled bar. */
+export function Stack({ profile, ai, s }: Pick<TemplateProps, 'profile' | 'ai' | 's'>) {
+  const counts = new Map<string, number>();
+  for (const { repo } of projectsOf(profile, ai)) if (repo?.language) counts.set(repo.language, (counts.get(repo.language) ?? 0) + 1);
+  const total = [...counts.values()].reduce((a, b) => a + b, 0);
+  if (counts.size < 2) return null;
+  const parts = [...counts].sort((a, b) => b[1] - a[1]);
+  return (
+    <section className="t-section">
+      <h2>{s.stack}</h2>
+      <div className="t-stack" aria-hidden="true">{parts.map(([name, n]) => <span key={name} style={{ flexGrow: n }} />)}</div>
+      <ul className="t-stack-legend">{parts.map(([name, n]) => <li key={name}>{name} {Math.round((100 * n) / total)}%</li>)}</ul>
+    </section>
   );
 }
 

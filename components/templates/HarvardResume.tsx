@@ -1,5 +1,5 @@
 import { PT_Serif } from 'next/font/google';
-import { Contacts, projectsOf, type TemplateProps } from './shared';
+import { Contacts, Extras, projectsOf, type TemplateProps } from './shared';
 
 // Harvard CVs are set in a classic serif; PT Serif covers Kazakh Cyrillic.
 const serif = PT_Serif({ weight: ['400', '700'], style: ['normal', 'italic'], subsets: ['latin', 'cyrillic', 'cyrillic-ext'] });
@@ -51,6 +51,7 @@ export default function HarvardResume({ profile, form, ai, s }: TemplateProps) {
         </section>
       )}
       {ai.skills.length > 0 && <section><h2>{s.skills}</h2><p>{ai.skills.join(', ')}</p></section>}
+      <Extras form={form} s={s} className="" />
     </article>
   );
 }

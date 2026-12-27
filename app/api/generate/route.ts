@@ -1,9 +1,14 @@
-import { buildMatchMessages, buildMessages, parseAiResult, parseMatchResult } from '@/lib/ai';
-import { isLang } from '@/lib/i18n';
-import { emptyStore } from '@/lib/store';
-import type { FormData, Profile } from '@/lib/types';
+import { buildInterviewMessages, buildMatchMessages, buildMessages, parseAiResult, parseMatchResult, parseQuestions } from '@/lib/ai';
+import { clientIp, rateLimit } from '@/lib/rateLimit';
+import { fetchReadmes } from '@/lib/readme';
+import { loadStore } from '@/lib/store';
+import type { DocLang } from '@/lib/types';
 
 export const maxDuration = 60;
+
+const TASKS = ['resume', 'match', 'tailor', 'interview'] as const;
+const LANGS: DocLang[] = ['kk', 'ru', 'en'];
+const allow = rateLimit(30, 10 * 60_000);
 
 const err = (error: string, status: number) => Response.json({ error }, { status });
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
@@ -20,13 +25,24 @@ export async function POST(request: Request) {
   } catch {
     return err('invalid', 400);
   }
-  if (!isObj(body) || typeof body.lang !== 'string' || !isLang(body.lang) || !isObj(body.form)) return err('invalid', 400);
-  const profile = isObj(body.profile) && Array.isArray(body.profile.repos) ? (body.profile as Profile) : null;
-  const form = { ...emptyStore().form, ...body.form } as FormData;
-  if (!Array.isArray(form.selectedRepos)) return err('invalid', 400);
-  // Optional vacancy text switches the route to job-match mode.
-  const job = typeof body.job === 'string' ? body.job.trim() : null;
-  if (body.job !== undefined && (!job || job.length > 8000)) return err('invalid', 400);
+  if (!isObj(body) || !isObj(body.form)) return err('invalid', 400);
+  const lang = LANGS.find((l) => l === body.lang);
+  const task = TASKS.find((t) => t === body.task);
+  const job = typeof body.job === 'string' ? body.job.trim() : '';
+  if (!lang || !task || job.length > 8000 || (task !== 'resume' && !job)) return err('invalid', 400);
+  // The store loader already repairs every nested field, so the prompt builders get well-formed data.
+  const { profile, form } = loadStore(JSON.stringify({ version: 1, results: {}, profile: body.profile, form: body.form }));
+  if (!form.fullName.trim()) return err('invalid', 400);
+  if (!allow(clientIp(request))) return err('limit', 429);
+
+  const repos = (profile?.repos ?? []).filter((r) => form.selectedRepos.includes(r.name)).map((r) => r.name);
+  const readmes = profile ? await fetchReadmes(profile.login, repos) : {};
+  const messages = {
+    resume: () => buildMessages(profile, form, lang, { readmes }),
+    tailor: () => buildMessages(profile, form, lang, { readmes, job }),
+    match: () => buildMatchMessages(profile, form, lang, job, readmes),
+    interview: () => buildInterviewMessages(profile, form, lang, job, readmes),
+  }[task]();
 
   try {
     const res = await fetch(`${process.env.DEEPSEEK_BASE_URL || 'https://api.deepseek.com'}/chat/completions`, {
@@ -34,16 +50,16 @@ export async function POST(request: Request) {
       headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
         model: process.env.DEEPSEEK_MODEL || 'deepseek-flash',
-        messages: job ? buildMatchMessages(profile, form, body.lang, job) : buildMessages(profile, form, body.lang),
+        messages,
         response_format: { type: 'json_object' },
-        temperature: 0.5, max_tokens: 4000,
+        temperature: 0.5, max_tokens: 8000,
       }),
-      signal: AbortSignal.timeout(45_000),
+      signal: AbortSignal.timeout(48_000),
     });
     if (!res.ok) return err('ai', 502);
     const data = await res.json();
     const content = data?.choices?.[0]?.message?.content ?? '';
-    const result = job ? parseMatchResult(content) : parseAiResult(content, form.selectedRepos);
+    const result = task === 'match' ? parseMatchResult(content) : task === 'interview' ? parseQuestions(content) : parseAiResult(content, repos, form);
     return result ? Response.json(result) : err('ai', 502);
   } catch {
     return err('ai', 502);
