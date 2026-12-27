@@ -4,6 +4,10 @@
 
 **Сайт:** https://devfolio-eight-kappa.vercel.app
 
+[![Промо-видео Devfolio на казахском, 32 секунды](promo/preview.gif)](promo/devfolio-promo-kk.mp4)
+
+[Смотреть видео со звуком](promo/devfolio-promo-kk.mp4)
+
 Техническое задание: [`docs/superpowers/specs/2026-12-26-devfolio-design.md`](docs/superpowers/specs/2026-12-26-devfolio-design.md)
 
 ## Запуск
