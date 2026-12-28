@@ -5,6 +5,7 @@ import { Golos_Text, Onest } from 'next/font/google';
 import { notFound } from 'next/navigation';
 import LangSwitch from '@/components/LangSwitch';
 import TaskNotice from '@/components/TaskNotice';
+import SyncAgent from '@/components/SyncAgent';
 import { getDictionary, isLang, LOCALES } from '@/lib/i18n';
 import '../globals.css';
 
@@ -40,11 +41,13 @@ export default async function LangLayout({ children, params }: LayoutProps<'/[la
           <nav className="site-nav" aria-label={t.header.nav}>
             <Link href={`/${lang}/check`}>{t.header.check}</Link>
             <Link href={`/${lang}/jobs`}>{t.header.jobs}</Link>
+            <Link href={`/${lang}/profile`}>{t.header.profile}</Link>
           </nav>
           <LangSwitch lang={lang} label={t.header.lang} />
         </header>
         <main>{children}</main>
         <TaskNotice lang={lang} t={t.tasks} />
+        <SyncAgent />
       </body>
     </html>
   );

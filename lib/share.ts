@@ -1,11 +1,9 @@
+import { deflate, fromBase64Url, inflate, toBase64Url } from './bytes';
 import { isAiResult, loadStore } from './store';
 import { localizedForm } from './localize';
 import { DOC_LANGS, type AiResult, type DocLang, type Store } from './types';
 
 const MAX_BYTES = 200_000;
-
-const toBase64Url = (b: Uint8Array) => btoa(Array.from(b, (c) => String.fromCharCode(c)).join('')).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-const fromBase64Url = (s: string) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
 
 /** The whole portfolio packed into a URL fragment: no server, no database. The phone number is left out on purpose. */
 export async function encodeShare(store: Store, ai: AiResult, lang: DocLang): Promise<string> {
@@ -19,26 +17,14 @@ export async function encodeShare(store: Store, ai: AiResult, lang: DocLang): Pr
       profile: store.profile && { ...store.profile, bio: '', repos: store.profile.repos.filter((r) => shown.has(r.name)).map(({ name, language, stars, url }) => ({ name, language, stars, url })) },
     },
   };
-  const stream = new Blob([JSON.stringify(data)]).stream().pipeThrough(new CompressionStream('deflate-raw'));
-  return toBase64Url(new Uint8Array(await new Response(stream).arrayBuffer()));
+  return toBase64Url(await deflate(JSON.stringify(data)));
 }
 
 /** null for anything damaged, oversized or not made by encodeShare. */
 export async function decodeShare(hash: string): Promise<{ store: Store; ai: AiResult; lang: DocLang } | null> {
   try {
-    const reader = new Blob([fromBase64Url(hash)]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader();
-    const decoder = new TextDecoder();
-    let text = '';
-    for (let size = 0; ;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      size += value.length;
-      if (size > MAX_BYTES) {
-        void reader.cancel().catch(() => {});
-        return null;
-      }
-      text += decoder.decode(value, { stream: true });
-    }
+    const text = await inflate(fromBase64Url(hash), MAX_BYTES);
+    if (text === null) return null;
     const d = JSON.parse(text);
     if (!isAiResult(d?.ai) || !DOC_LANGS.includes(d.lang)) return null;
     const store = loadStore(JSON.stringify(d.store));

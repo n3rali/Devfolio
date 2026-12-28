@@ -8,7 +8,7 @@ import type { Store } from './types';
 let cache: string | null | undefined;
 const listeners = new Set<() => void>();
 
-function readRaw(): string | null {
+export function readRaw(): string | null {
   if (cache === undefined) {
     try {
       cache = localStorage.getItem(STORAGE_KEY);
@@ -19,7 +19,7 @@ function readRaw(): string | null {
   return cache;
 }
 
-function subscribe(cb: () => void) {
+export function subscribe(cb: () => void) {
   const onStorage = (e: StorageEvent) => {
     if (e.key === STORAGE_KEY) {
       cache = undefined;
@@ -34,7 +34,7 @@ function subscribe(cb: () => void) {
   };
 }
 
-function saveStore(s: Store): void {
+export function saveStore(s: Store): void {
   cache = JSON.stringify(s);
   try {
     localStorage.setItem(STORAGE_KEY, cache);

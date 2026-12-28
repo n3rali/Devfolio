@@ -314,6 +314,16 @@ label { font-weight: 500; font-size: .9rem; }
 .task-notice a, .task-notice .btn { color: inherit; font-weight: 600; }
 .task-notice .btn { padding: 4px 0; min-height: 0; background: none; }
 
+/* Profile */
+.profile-status { color: var(--md-on-surface-variant); }
+.profile-status span { color: var(--md-on-surface); font-weight: 500; }
+.profile-code { font: 600 clamp(1.15rem, 3.6vw, 1.6rem)/1.3 var(--font-head); letter-spacing: .06em; overflow-wrap: anywhere; padding: 14px 18px; background: var(--md-surface-container); border-radius: var(--shape-md); }
+.profile-danger { margin-top: 8px; }
+.check-row { display: flex; align-items: center; gap: 10px; }
+.check-row input { width: 18px; height: 18px; }
+label.btn { cursor: pointer; }
+label.btn:focus-within { outline: 2px solid var(--md-primary); outline-offset: 2px; }
+
 /* Saved vacancies and GitHub check */
 .job-page { padding-top: 24px; }
 .job-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px 24px; }
@@ -329,7 +339,7 @@ label { font-weight: 500; font-size: .9rem; }
 .job-questions { margin: 0; padding-left: 24px; display: grid; gap: 10px; }
 summary { cursor: pointer; font-weight: 500; }
 .job-questions p { margin-top: 4px; color: var(--md-on-surface-variant); }
-.jobs .lead, .check .lead { margin: 8px 0 24px; }
+.jobs .lead, .check .lead, .profile .lead { margin: 8px 0 24px; }
 .job-counts { list-style: none; margin: 0 0 24px; padding: 0; display: flex; flex-wrap: wrap; gap: 12px 32px; color: var(--md-on-surface-variant); }
 .job-counts strong { display: block; font: 700 1.75rem/1.2 var(--font-head); color: var(--md-on-surface); }
 .job-list { list-style: none; margin: 32px 0 0; padding: 0; }
