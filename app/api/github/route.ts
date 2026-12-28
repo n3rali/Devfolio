@@ -12,8 +12,8 @@ export async function GET(request: Request) {
 
   try {
     const [userRes, reposRes] = await Promise.all([
-      fetch(`https://api.github.com/users/${login}`, { headers }),
-      fetch(`https://api.github.com/users/${login}/repos?per_page=100&sort=updated`, { headers }),
+      fetch(`https://api.github.com/users/${login}`, { headers, next: { revalidate: 60 } }),
+      fetch(`https://api.github.com/users/${login}/repos?per_page=100&sort=updated`, { headers, next: { revalidate: 60 } }),
     ]);
     for (const res of [userRes, reposRes]) {
       if (res.status === 404) return err('notFound', 404);

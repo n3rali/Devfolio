@@ -2,7 +2,7 @@ import { PT_Serif } from 'next/font/google';
 import { Contacts, Extras, projectsOf, type TemplateProps } from './shared';
 
 // Harvard CVs are set in a classic serif; PT Serif covers Kazakh Cyrillic.
-const serif = PT_Serif({ weight: ['400', '700'], style: ['normal', 'italic'], subsets: ['latin', 'cyrillic', 'cyrillic-ext'] });
+const serif = PT_Serif({ weight: ['400', '700'], style: ['normal', 'italic'], subsets: ['latin', 'cyrillic', 'cyrillic-ext'], preload: false });
 
 const bullets = (text: string) => text.split(/\n+/).map((l) => l.replace(/^[-•]\s*/, '').trim()).filter(Boolean);
 

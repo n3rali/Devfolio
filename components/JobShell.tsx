@@ -26,7 +26,7 @@ export default function JobShell({ lang, id, t, children }: Props) {
       </div>
       <nav className="job-nav no-print" aria-label={jobTitle(job, lang)}>
         {pages.map(([page, label]) => (
-          <Link key={label} href={`/${lang}/jobs/${id}${page ? `/${page}` : ''}`} aria-current={segment === page ? 'page' : undefined}>{label}</Link>
+          <Link key={label} href={`/${lang}/jobs/${id}${page ? `/${page}` : ''}`} prefetch aria-current={segment === page ? 'page' : undefined}>{label}</Link>
         ))}
       </nav>
       {children}

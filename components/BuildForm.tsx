@@ -1,39 +1,40 @@
 'use client';
 
-import { useEffect, useRef, useState, useTransition } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { MAX_REPOS, parseGithubInput, prefill } from '@/lib/github';
 import { useStore } from '@/lib/useStore';
 import type { Dict } from '@/lib/i18n';
-import { requestAi, requestProfile, type ErrorKey } from '@/lib/requestAi';
+import { requestAi, requestProfile } from '@/lib/requestAi';
+import { useTask } from '@/lib/useTask';
+import { runTask } from '@/lib/tasks';
 import type { FormData, Lang } from '@/lib/types';
 import { Field, RowSection } from './FormFields';
+import Progress from './Progress';
 
-type Props = { lang: Lang; initialUser: string; t: Dict['form']; errors: Dict['errors'] };
+type Props = { lang: Lang; t: Dict['form']; errors: Dict['errors'] };
 
-export default function BuildForm({ lang, initialUser, t, errors }: Props) {
-  const router = useRouter();
+export default function BuildForm({ lang, t, errors }: Props) {
   const [store, update, hydrated] = useStore();
+  const initialUser = useSearchParams().get('u') ?? '';
   const [user, setUser] = useState(initialUser);
-  const [loading, startLoading] = useTransition();
-  const [generating, startGenerating] = useTransition();
-  const [error, setError] = useState<ErrorKey | null>(null);
-  const [ghError, setGhError] = useState<ErrorKey | null>(null);
+  const { pending: loading, error: ghError } = useTask('github');
+  const { pending: generating, error } = useTask(`resume:${lang}`);
   const [skillDraft, setSkillDraft] = useState('');
   const autoLoaded = useRef(false);
   const { form, profile } = store;
 
   const setForm = (patch: Partial<FormData>) => update((s) => ({ ...s, form: { ...s.form, ...patch } }));
 
-  const loadProfile = (raw: string) => startLoading(async () => {
-    setGhError(null);
-    if (!parseGithubInput(raw)) return setGhError('invalid_input');
+  const loadProfile = (raw: string) => runTask('github', async () => {
+    if (!parseGithubInput(raw)) return { error: 'invalid_input' };
     const p = await requestProfile(raw);
-    if (typeof p === 'string') return setGhError(p);
+    if (typeof p === 'string') return { error: p };
     update((s) => ({ ...s, profile: p, results: {}, form: prefill(s.form, p, s.profile?.login) }));
-    window.history.replaceState(null, '', `?u=${p.login}`); // a stale ?u= would reload the previous profile
-  });
+    // a stale ?u= would reload the previous profile; by now the visitor may be on another page
+    if (window.location.pathname.endsWith('/build')) window.history.replaceState(null, '', `?u=${p.login}`);
+  }, true);
 
   // Auto-load the profile from ?u= once, unless it is the one already saved.
   useEffect(() => {
@@ -44,12 +45,12 @@ export default function BuildForm({ lang, initialUser, t, errors }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- run once after hydration
   }, [hydrated]);
 
-  const generate = () => startGenerating(async () => {
-    setError(null);
+  const generate = () => runTask(`resume:${lang}`, async () => {
     const r = await requestAi('resume', profile, form, lang);
-    if (typeof r === 'string') return setError(r);
-    update((s) => ({ ...s, results: { ...s.results, [lang]: r } }));
-    router.push(`/${lang}/result`);
+    if (typeof r === 'string') return { error: r };
+    // the profile may have been replaced meanwhile: never mix two people
+    update((s) => (s.profile?.login === profile?.login ? { ...s, results: { ...s.results, [lang]: r } } : s));
+    return { open: '/result' };
   });
 
   function addSkills(text: string) {
@@ -175,12 +176,7 @@ export default function BuildForm({ lang, initialUser, t, errors }: Props) {
 
       <div className="actions" aria-live="polite">
         {error && <p className="error" role="alert">{errors[error]}</p>}
-        {generating && (
-          <div className="progress" role="status">
-            <span className="progress-bar" />
-            <p className="hint">{t.generating}</p>
-          </div>
-        )}
+        {generating && <Progress label={t.generating} />}
         <button type="button" className="btn btn-filled btn-big" onClick={generate} disabled={generating || loading}>
           {t.generate}
         </button>

@@ -11,7 +11,7 @@ export default async function TailoredResumePage({ params }: PageProps<'/[lang]/
   return (
     <ResultView
       lang={lang} t={t.result} errors={t.errors} generatingLabel={t.form.generating}
-      sections={{ kk: kk.result.sections, ru: ru.result.sections }} jobId={id} initialTab="resume"
+      sections={{ kk: kk.result.sections, ru: ru.result.sections }} jobId={id}
     />
   );
 }

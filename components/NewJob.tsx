@@ -1,9 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { useState, useTransition } from 'react';
-import { requestAi, type ErrorKey } from '@/lib/requestAi';
+import { requestAi } from '@/lib/requestAi';
+import { useTask } from '@/lib/useTask';
+import { runTask } from '@/lib/tasks';
 import { useStore } from '@/lib/useStore';
 import type { Dict } from '@/lib/i18n';
 import type { Job, Lang } from '@/lib/types';
@@ -14,27 +14,28 @@ const MAX_JOBS = 50;
 type Props = { lang: Lang; title: string; t: Dict['result']; errors: Dict['errors']; generatingLabel: string };
 
 export default function NewJob({ lang, title, t, errors, generatingLabel }: Props) {
-  const router = useRouter();
-  const [{ profile, form, jobs, jobDraft }, update, hydrated] = useStore();
-  const [error, setError] = useState<ErrorKey | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [{ profile, form, jobDraft }, update, hydrated] = useStore();
+  const { pending, error } = useTask('new-job');
   if (!hydrated) return null;
 
   if (!form.fullName.trim()) {
     return <div className="page empty-state"><p>{t.empty}</p><Link href={`/${lang}`} className="btn btn-filled">{t.toStart}</Link></div>;
   }
 
-  const compare = () => startTransition(async () => {
-    setError(null);
+  const compare = () => runTask('new-job', async () => {
     const match = await requestAi('match', profile, form, lang, jobDraft);
-    if (typeof match === 'string') return setError(match);
-    const same = jobs.find((j) => j.text === jobDraft);
-    const job: Job = {
-      ...(same ?? { id: crypto.randomUUID(), text: jobDraft, status: 'saved', createdAt: new Date().toISOString(), questions: {}, tailored: {} }),
-      match: { [lang]: match },
-    };
-    update((s) => ({ ...s, jobDraft: '', jobs: [job, ...s.jobs.filter((j) => j.id !== job.id)].slice(0, MAX_JOBS) }));
-    router.push(`/${lang}/jobs/${job.id}`);
+    if (typeof match === 'string') return { error: match };
+    let id = '';
+    update((s) => {
+      const same = s.jobs.find((j) => j.text === jobDraft);
+      const job: Job = {
+        ...(same ?? { id: crypto.randomUUID(), text: jobDraft, status: 'saved', createdAt: new Date().toISOString(), questions: {}, tailored: {} }),
+        match: { [lang]: match },
+      };
+      id = job.id;
+      return { ...s, jobDraft: '', jobs: [job, ...s.jobs.filter((j) => j.id !== id)].slice(0, MAX_JOBS) };
+    });
+    return { open: `/jobs/${id}` };
   });
 
   return (

@@ -57,6 +57,7 @@ export async function POST(request: Request) {
         messages,
         response_format: { type: 'json_object' },
         temperature: 0.5, max_tokens: 8000,
+        thinking: { type: 'disabled' }, // about three times faster; these are writing tasks, not puzzles
       }),
       signal: AbortSignal.timeout(48_000),
     });

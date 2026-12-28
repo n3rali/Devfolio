@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { Golos_Text, Onest } from 'next/font/google';
 import { notFound } from 'next/navigation';
 import LangSwitch from '@/components/LangSwitch';
+import TaskNotice from '@/components/TaskNotice';
 import { getDictionary, isLang, LOCALES } from '@/lib/i18n';
 import '../globals.css';
 
@@ -43,6 +44,7 @@ export default async function LangLayout({ children, params }: LayoutProps<'/[la
           <LangSwitch lang={lang} label={t.header.lang} />
         </header>
         <main>{children}</main>
+        <TaskNotice lang={lang} t={t.tasks} />
       </body>
     </html>
   );

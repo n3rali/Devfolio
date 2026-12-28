@@ -1,12 +1,15 @@
 'use client';
 
 import Link from 'next/link';
-import { useRef, useState, useTransition } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { useRef, useState } from 'react';
 import { useStore } from '@/lib/useStore';
 import { useJob } from '@/lib/useJob';
 import { download, toMarkdown, toWordHtml } from '@/lib/export';
 import { localizedForm } from '@/lib/localize';
-import { requestAi, type ErrorKey } from '@/lib/requestAi';
+import { requestAi } from '@/lib/requestAi';
+import { useTask } from '@/lib/useTask';
+import { runTask } from '@/lib/tasks';
 import { sectionsFor } from '@/lib/sections';
 import { encodeShare } from '@/lib/share';
 import type { Dict } from '@/lib/i18n';
@@ -17,22 +20,21 @@ import Resume from './templates/Resume';
 import HarvardResume from './templates/HarvardResume';
 import Progress from './Progress';
 
-export type Tab = 'portfolio' | 'resume';
+type Tab = 'portfolio' | 'resume';
 type Props = {
   lang: Lang; t: Dict['result']; errors: Dict['errors']; generatingLabel: string;
-  sections: Record<Lang, Dict['result']['sections']>; initialTab: Tab;
-  /** Shows and saves this vacancy's tailored résumé instead of the main one. */
+  sections: Record<Lang, Dict['result']['sections']>;   /** Shows and saves this vacancy's tailored résumé instead of the main one. */
   jobId?: string;
 };
 
-export default function ResultView({ lang, t, errors, generatingLabel, sections, initialTab, jobId }: Props) {
+export default function ResultView({ lang, t, errors, generatingLabel, sections, jobId }: Props) {
   const [store, update, hydrated] = useStore();
   const { job, save } = useJob(jobId ?? '');
-  const [tab, setTab] = useState<Tab>(initialTab);
+  const tab: Tab = useSearchParams().get('tab') === 'resume' || jobId ? 'resume' : 'portfolio';
   const [docLang, setDocLang] = useState<DocLang>(lang);
   const [editing, setEditing] = useState(false);
-  const [generating, startGenerating] = useTransition();
-  const [error, setError] = useState<ErrorKey | null>(null);
+  const task = jobId ? `tailor:${jobId}:${docLang}` : `resume:${docLang}`;
+  const { pending: generating, error } = useTask(task);
   const [generation, setGeneration] = useState(0);
   const [shareUrl, setShareUrl] = useState('');
   const paper = useRef<HTMLDivElement>(null);
@@ -43,12 +45,12 @@ export default function ResultView({ lang, t, errors, generatingLabel, sections,
     (job ? save('tailored', docLang, next) : update((s) => ({ ...s, results: { ...s.results, [docLang]: next } })));
   const editAi = (patch: Partial<AiResult>) => saveAi({ ...ai!, ...patch });
 
-  const generate = () => startGenerating(async () => {
-    setError(null);
+  const generate = () => runTask(task, async () => {
     const r = await requestAi(job ? 'tailor' : 'resume', store.profile, store.form, docLang, job?.text);
-    if (typeof r === 'string') return setError(r);
+    if (typeof r === 'string') return { error: r };
     saveAi(r);
     setGeneration((g) => g + 1);
+    return { open: jobId ? `/jobs/${jobId}/resume` : '/result' };
   });
 
   const share = async () => {
@@ -60,7 +62,6 @@ export default function ResultView({ lang, t, errors, generatingLabel, sections,
   };
 
   const openTab = (k: Tab) => {
-    setTab(k);
     setShareUrl('');
     window.history.replaceState(null, '', `?tab=${k}`); // keeps the tab on reload and language switch
   };

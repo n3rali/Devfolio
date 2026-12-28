@@ -1,3 +1,4 @@
+import Form from 'next/form';
 import Link from 'next/link';
 import { getDictionary } from '@/lib/i18n';
 import type { Lang } from '@/lib/types';
@@ -12,14 +13,14 @@ export default async function Landing({ params }: PageProps<'/[lang]'>) {
         <div className="hero-copy">
           <h1>{t.title}</h1>
           <p className="lead">{t.lead}</p>
-          <form action={`/${lang}/build`} className="start-form">
+          <Form action={`/${lang}/build`} className="start-form">
             <label htmlFor="u">{t.inputLabel}</label>
             <div className="start-row">
               <input id="u" name="u" required placeholder={t.placeholder} autoComplete="off" spellCheck={false} />
               <button type="submit" className="btn btn-filled">{t.start}</button>
             </div>
             <p className="hint">{t.privacy}</p>
-          </form>
+          </Form>
         </div>
 
         <figure className="sample" aria-label={t.sampleLabel}>
