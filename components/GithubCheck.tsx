@@ -24,6 +24,7 @@ export default function GithubCheck({ lang, initialUser, t, errors, loadingLabel
     const p = await requestProfile(raw);
     if (typeof p === 'string') return setError(p);
     setProfile(p);
+    window.history.replaceState(null, '', `?u=${p.login}`); // keeps the result on reload and language switch
   });
 
   useEffect(() => {

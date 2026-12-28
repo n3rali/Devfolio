@@ -2,17 +2,17 @@
 
 import Link from 'next/link';
 import { useStore } from '@/lib/useStore';
+import { anyOf, jobTitle } from '@/lib/useJob';
 import { JOB_STATUSES, type JobStatus, type Lang } from '@/lib/types';
 import type { Dict } from '@/lib/i18n';
-import MatchDetails from './MatchDetails';
 
-export default function JobsView({ lang, t, job: tj }: { lang: Lang; t: Dict['jobs']; job: Dict['result']['job'] }) {
-  const [{ jobs, results }, update, hydrated] = useStore();
+export default function JobsView({ lang, t }: { lang: Lang; t: Dict['jobs'] }) {
+  const [{ jobs }, update, hydrated] = useStore();
   if (!hydrated) return null;
 
   const setStatus = (id: string, status: JobStatus) => update((s) => ({ ...s, jobs: s.jobs.map((j) => (j.id === id ? { ...j, status } : j)) }));
   const remove = (id: string) => window.confirm(t.removeConfirm) && update((s) => ({ ...s, jobs: s.jobs.filter((j) => j.id !== id) }));
-  const start = Object.keys(results).length ? `/${lang}/result?tab=job` : `/${lang}`;
+  const start = `/${lang}/jobs/new`;
 
   return (
     <div className="page jobs">
@@ -28,19 +28,18 @@ export default function JobsView({ lang, t, job: tj }: { lang: Lang; t: Dict['jo
           <Link href={start} className="btn btn-filled">{t.add}</Link>
           <ul className="job-list">
             {jobs.map((j) => {
-              const name = j.match.title || j.text.slice(0, 60);
+              const name = jobTitle(j, lang);
               return (
                 <li key={j.id}>
                   <div className="job-row">
-                    <span className="job-pct">{j.match.score}%</span>
-                    <div className="job-name"><strong>{name}</strong><span className="hint">{new Date(j.createdAt).toLocaleDateString('ru-RU')}</span></div>
+                    <span className="job-pct">{anyOf(j.match)!.score}%</span>
+                    <div className="job-name"><strong><Link href={`/${lang}/jobs/${j.id}`}>{name}</Link></strong><span className="hint">{new Date(j.createdAt).toLocaleDateString('ru-RU')}</span></div>
                     <select aria-label={`${t.statusLabel}: ${name}`} value={j.status} onChange={(e) => setStatus(j.id, e.target.value as JobStatus)}>
                       {JOB_STATUSES.map((s) => <option key={s} value={s}>{t.status[s]}</option>)}
                     </select>
                   </div>
-                  <details><summary>{t.details}</summary><MatchDetails job={j} t={tj} /></details>
                   <div className="job-actions">
-                    <Link href={`/${lang}/result?job=${j.id}`} className="btn btn-outlined">{t.open}</Link>
+                    <Link href={`/${lang}/jobs/${j.id}`} className="btn btn-outlined">{t.open}</Link>
                     <button type="button" className="btn btn-text" onClick={() => remove(j.id)}>{t.remove}</button>
                   </div>
                 </li>

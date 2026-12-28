@@ -1,13 +1,15 @@
-import { buildInterviewMessages, buildMatchMessages, buildMessages, parseAiResult, parseMatchResult, parseQuestions } from '@/lib/ai';
+import {
+  buildInterviewMessages, buildMatchMessages, buildMessages, buildTranslateMessages,
+  parseAiResult, parseMatchResult, parseQuestions, parseTranslatable, parseTranslation,
+} from '@/lib/ai';
 import { clientIp, rateLimit } from '@/lib/rateLimit';
 import { fetchReadmes } from '@/lib/readme';
 import { loadStore } from '@/lib/store';
-import type { DocLang } from '@/lib/types';
+import { DOC_LANGS } from '@/lib/types';
 
 export const maxDuration = 60;
 
-const TASKS = ['resume', 'match', 'tailor', 'interview'] as const;
-const LANGS: DocLang[] = ['kk', 'ru', 'en'];
+const TASKS = ['resume', 'match', 'tailor', 'interview', 'translate'] as const;
 const allow = rateLimit(30, 10 * 60_000);
 
 const err = (error: string, status: number) => Response.json({ error }, { status });
@@ -25,14 +27,15 @@ export async function POST(request: Request) {
   } catch {
     return err('invalid', 400);
   }
-  if (!isObj(body) || !isObj(body.form)) return err('invalid', 400);
-  const lang = LANGS.find((l) => l === body.lang);
+  if (!isObj(body)) return err('invalid', 400);
+  const lang = DOC_LANGS.find((l) => l === body.lang);
   const task = TASKS.find((t) => t === body.task);
   const job = typeof body.job === 'string' ? body.job.trim() : '';
-  if (!lang || !task || job.length > 8000 || (task !== 'resume' && !job)) return err('invalid', 400);
+  if (!lang || !task || job.length > 8000 || (task !== 'resume' && task !== 'translate' && !job)) return err('invalid', 400);
+  const source = task === 'translate' ? parseTranslatable(body.source) : null;
   // The store loader already repairs every nested field, so the prompt builders get well-formed data.
-  const { profile, form } = loadStore(JSON.stringify({ version: 1, results: {}, profile: body.profile, form: body.form }));
-  if (!form.fullName.trim()) return err('invalid', 400);
+  const { profile, form } = loadStore(JSON.stringify({ version: 1, results: {}, profile: body.profile, form: isObj(body.form) ? body.form : {} }));
+  if (task === 'translate' ? !source : !form.fullName.trim()) return err('invalid', 400);
   if (!allow(clientIp(request))) return err('limit', 429);
 
   const repos = (profile?.repos ?? []).filter((r) => form.selectedRepos.includes(r.name)).map((r) => r.name);
@@ -41,6 +44,7 @@ export async function POST(request: Request) {
     resume: () => buildMessages(profile, form, lang, { readmes }),
     tailor: () => buildMessages(profile, form, lang, { readmes, job }),
     match: () => buildMatchMessages(profile, form, lang, job, readmes),
+    translate: () => buildTranslateMessages(source!, lang),
     interview: () => buildInterviewMessages(profile, form, lang, job, readmes),
   }[task]();
 
@@ -59,7 +63,13 @@ export async function POST(request: Request) {
     if (!res.ok) return err('ai', 502);
     const data = await res.json();
     const content = data?.choices?.[0]?.message?.content ?? '';
-    const result = task === 'match' ? parseMatchResult(content) : task === 'interview' ? parseQuestions(content) : parseAiResult(content, repos, form);
+    const result = {
+      resume: () => parseAiResult(content, repos, form),
+      tailor: () => parseAiResult(content, repos, form),
+      match: () => parseMatchResult(content),
+      interview: () => parseQuestions(content),
+      translate: () => parseTranslation(content, source!),
+    }[task]();
     return result ? Response.json(result) : err('ai', 502);
   } catch {
     return err('ai', 502);

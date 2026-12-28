@@ -3,32 +3,33 @@
 import Link from 'next/link';
 import { useRef, useState, useTransition } from 'react';
 import { useStore } from '@/lib/useStore';
+import { useJob } from '@/lib/useJob';
 import { download, toMarkdown, toWordHtml } from '@/lib/export';
 import { localizedForm } from '@/lib/localize';
 import { requestAi, type ErrorKey } from '@/lib/requestAi';
 import { sectionsFor } from '@/lib/sections';
 import { encodeShare } from '@/lib/share';
 import type { Dict } from '@/lib/i18n';
-import type { AiResult, DocLang, Lang } from '@/lib/types';
+import { DOC_LANGS, type AiResult, type DocLang, type Lang } from '@/lib/types';
 import PortfolioMinimal from './templates/PortfolioMinimal';
 import PortfolioCards from './templates/PortfolioCards';
 import Resume from './templates/Resume';
 import HarvardResume from './templates/HarvardResume';
-import JobMatch from './JobMatch';
 import Progress from './Progress';
 
-type Tab = 'portfolio' | 'resume' | 'job';
+export type Tab = 'portfolio' | 'resume';
 type Props = {
   lang: Lang; t: Dict['result']; errors: Dict['errors']; generatingLabel: string;
-  sections: Record<Lang, Dict['result']['sections']>; initialJob: string | null; initialTab: Tab;
+  sections: Record<Lang, Dict['result']['sections']>; initialTab: Tab;
+  /** Shows and saves this vacancy's tailored résumé instead of the main one. */
+  jobId?: string;
 };
 
-export default function ResultView({ lang, t, errors, generatingLabel, sections, initialJob, initialTab }: Props) {
+export default function ResultView({ lang, t, errors, generatingLabel, sections, initialTab, jobId }: Props) {
   const [store, update, hydrated] = useStore();
+  const { job, save } = useJob(jobId ?? '');
   const [tab, setTab] = useState<Tab>(initialTab);
-  const [picked, setPicked] = useState<DocLang>(lang);
-  const [jobId, setJobId] = useState(initialJob);
-  const [showTailored, setShowTailored] = useState(false);
+  const [docLang, setDocLang] = useState<DocLang>(lang);
   const [editing, setEditing] = useState(false);
   const [generating, startGenerating] = useTransition();
   const [error, setError] = useState<ErrorKey | null>(null);
@@ -36,19 +37,15 @@ export default function ResultView({ lang, t, errors, generatingLabel, sections,
   const [shareUrl, setShareUrl] = useState('');
   const paper = useRef<HTMLDivElement>(null);
 
-  const job = store.jobs.find((j) => j.id === jobId);
-  const tailored = showTailored ? job?.tailored : undefined;
-  const docLang = tailored?.lang ?? picked;
-  const ai = tailored?.ai ?? store.results[docLang];
+  const ai = (job ? job.tailored : store.results)[docLang];
 
-  const saveAi = (next: AiResult) => update((s) => (tailored
-    ? { ...s, jobs: s.jobs.map((j) => (j.id === jobId ? { ...j, tailored: { lang: docLang, ai: next } } : j)) }
-    : { ...s, results: { ...s.results, [docLang]: next } }));
+  const saveAi = (next: AiResult) =>
+    (job ? save('tailored', docLang, next) : update((s) => ({ ...s, results: { ...s.results, [docLang]: next } })));
   const editAi = (patch: Partial<AiResult>) => saveAi({ ...ai!, ...patch });
 
   const generate = () => startGenerating(async () => {
     setError(null);
-    const r = await requestAi(tailored ? 'tailor' : 'resume', store.profile, store.form, docLang, tailored && job?.text);
+    const r = await requestAi(job ? 'tailor' : 'resume', store.profile, store.form, docLang, job?.text);
     if (typeof r === 'string') return setError(r);
     saveAi(r);
     setGeneration((g) => g + 1);
@@ -62,7 +59,13 @@ export default function ResultView({ lang, t, errors, generatingLabel, sections,
     } catch {} // clipboard blocked: the link is shown in a field to copy by hand
   };
 
-  if (!hydrated) return null;
+  const openTab = (k: Tab) => {
+    setTab(k);
+    setShareUrl('');
+    window.history.replaceState(null, '', `?tab=${k}`); // keeps the tab on reload and language switch
+  };
+
+  if (!hydrated || (jobId && !job)) return null;
 
   const status = (
     <>
@@ -87,13 +90,15 @@ export default function ResultView({ lang, t, errors, generatingLabel, sections,
   return (
     <div className="result">
       <div className="toolbar no-print">
-        <div className="segmented" role="tablist">
-          {(['portfolio', 'resume', 'job'] as const).map((k) => (
-            <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => { setTab(k); setShareUrl(''); }}>
-              {{ portfolio: t.tabPortfolio, resume: t.tabResume, job: t.job.tab }[k]}
-            </button>
-          ))}
-        </div>
+        {!jobId && (
+          <div className="segmented" role="tablist">
+            {(['portfolio', 'resume'] as const).map((k) => (
+              <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => openTab(k)}>
+                {k === 'portfolio' ? t.tabPortfolio : t.tabResume}
+              </button>
+            ))}
+          </div>
+        )}
         {tab === 'portfolio' && (
           <label className="template-pick">
             {t.template}
@@ -114,13 +119,14 @@ export default function ResultView({ lang, t, errors, generatingLabel, sections,
         )}
         <label className="template-pick">
           {t.docLang}
-          <select value={docLang} disabled={!!tailored} onChange={(e) => { setPicked(e.target.value as DocLang); setShareUrl(''); }}>
-            {(['kk', 'ru', 'en'] as const).map((l) => <option key={l} value={l}>{t.docLangs[l]}</option>)}
+          <select value={docLang} onChange={(e) => { setDocLang(e.target.value as DocLang); setShareUrl(''); }}>
+            {DOC_LANGS.map((l) => <option key={l} value={l}>{t.docLangs[l]}</option>)}
           </select>
         </label>
         <div className="toolbar-actions">
+          {!jobId && <Link href={`/${lang}/jobs/new`} className="btn btn-outlined">{t.job.run}</Link>}
           <Link href={`/${lang}/build`} className="btn btn-outlined">{t.edit}</Link>
-          {props && tab !== 'job' && (
+          {props && (
             <>
               <button type="button" className="btn btn-outlined" aria-pressed={editing} onClick={() => setEditing(!editing)}>{t.editText}</button>
               <button type="button" className="btn btn-outlined" onClick={() => window.confirm(t.regenerateConfirm) && generate()} disabled={generating}>{t.regenerate}</button>
@@ -138,12 +144,6 @@ export default function ResultView({ lang, t, errors, generatingLabel, sections,
         </div>
       </div>
       <div className="no-print">{status}</div>
-      {tailored && tab !== 'job' && (
-        <p className="notice no-print">
-          {t.tailoredFor} <strong>{job!.match.title}</strong>
-          <button type="button" className="btn btn-text" onClick={() => setShowTailored(false)}>{t.showOriginal}</button>
-        </p>
-      )}
       {shareUrl && tab === 'portfolio' && (
         <label className="notice field no-print">
           {t.shareReady}
@@ -152,9 +152,9 @@ export default function ResultView({ lang, t, errors, generatingLabel, sections,
         </label>
       )}
 
-      {editing && ai && tab !== 'job' && (
+      {editing && ai && (
         // key resets the uncontrolled skills input when the language or the generated text changes
-        <div className="editor no-print" key={`${docLang}-${tailored ? jobId : ''}-${generation}`}>
+        <div className="editor no-print" key={`${docLang}-${generation}`}>
           <p className="hint">{t.editHint}</p>
           {docLang === 'en' && ai.localized && (
             <label className="field">
@@ -186,19 +186,13 @@ export default function ResultView({ lang, t, errors, generatingLabel, sections,
         </div>
       )}
 
-      {tab === 'job' ? (
-        <JobMatch
-          key={initialJob} lang={lang} docLang={picked} jobId={jobId} onJob={(id) => { setJobId(id); setShowTailored(false); }}
-          onTailored={() => { setShowTailored(true); setTab('resume'); }}
-          t={t.job} errors={errors} generatingLabel={generatingLabel}
-        />
-      ) : props ? (
+      {props ? (
         <div className={tab === 'resume' ? 'sheet' : 'canvas'} ref={paper} lang={docLang}>
           {tab !== 'resume' ? <Portfolio {...props} /> : store.resumeTemplate === 'harvard' ? <HarvardResume {...props} /> : <Resume {...props} />}
         </div>
       ) : (
         <div className="empty-state no-print">
-          <p>{t.noResult}</p>
+          <p>{jobId && !Object.keys(job!.tailored).length ? t.job.tailorLead : t.noResult}</p>
           <button type="button" className="btn btn-filled" onClick={generate} disabled={generating}>{t.generateIn[docLang]}</button>
         </div>
       )}

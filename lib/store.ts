@@ -1,4 +1,4 @@
-import { JOB_STATUSES, type AiResult, type FormData, type Job, type MatchResult, type Profile, type Question, type Repo, type Store } from './types';
+import { DOC_LANGS, JOB_STATUSES, type AiResult, type DocLang, type FormData, type Job, type MatchResult, type Profile, type Question, type Repo, type Store } from './types';
 
 export const STORAGE_KEY = 'devfolio:v1';
 
@@ -8,6 +8,7 @@ export const emptyStore = (): Store => ({
   form: { fullName: '', title: '', location: '', email: '', phone: '', link: '', skills: [], education: [], experience: [], languages: [], certificates: [], selectedRepos: [] },
   results: {},
   jobs: [],
+  jobDraft: '',
   template: 'minimal',
   resumeTemplate: 'modern',
 });
@@ -31,13 +32,24 @@ const isMatch = (x: unknown): x is MatchResult =>
 const isQuestions = (x: unknown): x is Question[] =>
   Array.isArray(x) && x.every((q) => isObj(q) && typeof q.question === 'string' && typeof q.hint === 'string');
 
+/** Keeps the valid language versions of an answer. */
+function versions<T>(x: unknown, ok: (v: unknown) => v is T): Partial<Record<DocLang, T>> {
+  return isObj(x) ? Object.fromEntries(DOC_LANGS.filter((l) => ok(x[l])).map((l) => [l, x[l]])) : {};
+}
+
+const guessLang = (text: string): DocLang => (/[әғқңөұүһі]/i.test(text) ? 'kk' : /[а-я]/i.test(text) ? 'ru' : 'en');
+
 function loadJobs(x: unknown): Job[] {
-  return (Array.isArray(x) ? x : []).filter((j) => isObj(j) && typeof j.id === 'string' && typeof j.text === 'string' && isMatch(j.match)).map((j) => ({
-    id: j.id, text: j.text, createdAt: str(j.createdAt), match: j.match,
-    status: JOB_STATUSES.find((s) => s === j.status) ?? 'saved',
-    ...(isQuestions(j.questions) && { questions: j.questions }),
-    ...(isObj(j.tailored) && ['kk', 'ru', 'en'].includes(str(j.tailored.lang)) && isAiResult(j.tailored.ai) && { tailored: j.tailored as Job['tailored'] }),
-  }));
+  return (Array.isArray(x) ? x : []).filter((j) => isObj(j) && typeof j.id === 'string' && typeof j.text === 'string').map((j): Job => {
+    // Jobs saved before 2026-12-28 held one answer without its language.
+    const match = isMatch(j.match) ? { [guessLang(j.match.coverLetter)]: j.match } : j.match;
+    const questions = isQuestions(j.questions) && j.questions.length ? { [guessLang(j.questions[0].question)]: j.questions } : j.questions;
+    const tailored = isObj(j.tailored) && 'ai' in j.tailored ? { [str(j.tailored.lang)]: j.tailored.ai } : j.tailored;
+    return {
+      id: j.id, text: j.text, createdAt: str(j.createdAt), status: JOB_STATUSES.find((s) => s === j.status) ?? 'saved',
+      match: versions(match, isMatch), questions: versions(questions, isQuestions), tailored: versions(tailored, isAiResult),
+    };
+  }).filter((j) => Object.keys(j.match).length > 0);
 }
 
 /** Never throws: anything unreadable, from another version or malformed inside becomes empty. */
@@ -73,8 +85,8 @@ export function loadStore(raw: string | null): Store {
       }
     : null;
   const results: Store['results'] = {};
-  for (const l of ['kk', 'ru', 'en'] as const) if (isAiResult(s.results[l])) results[l] = s.results[l];
+  for (const l of DOC_LANGS) if (isAiResult(s.results[l])) results[l] = s.results[l];
 
-  return { version: 1, profile, form, results, jobs: loadJobs(s.jobs), template: s.template === 'cards' ? 'cards' : 'minimal',
+  return { version: 1, profile, form, results, jobs: loadJobs(s.jobs), jobDraft: str(s.jobDraft), template: s.template === 'cards' ? 'cards' : 'minimal',
     resumeTemplate: s.resumeTemplate === 'harvard' ? 'harvard' : 'modern' };
 }

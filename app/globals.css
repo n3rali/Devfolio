@@ -310,8 +310,17 @@ label { font-weight: 500; font-size: .9rem; }
 .shared-note { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--md-outline); color: var(--md-on-surface-variant); }
 
 /* Saved vacancies and GitHub check */
+.job-page { padding-top: 24px; }
+.job-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px 24px; }
+.job-head h1 { font-size: 1.75rem; max-width: 32ch; overflow-wrap: anywhere; }
+.job-nav { display: flex; flex-wrap: wrap; gap: 4px 28px; margin: 20px 0 28px; border-bottom: 1px solid var(--md-outline); }
+.job-nav a { padding: 10px 0; margin-bottom: -1px; border-bottom: 3px solid transparent; color: var(--md-on-surface-variant); font-weight: 500; text-decoration: none; }
+.job-nav a:hover { color: var(--md-on-surface); }
+.job-nav a[aria-current] { color: var(--md-on-surface); border-color: var(--md-primary); }
+.job-page .result { padding-top: 0; }
+.job-name a { color: inherit; }
+.job > .template-pick { justify-self: start; }
 .job-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.job-title { font-size: 1.25rem !important; margin: 0 !important; }
 .job-questions { margin: 0; padding-left: 24px; display: grid; gap: 10px; }
 summary { cursor: pointer; font-weight: 500; }
 .job-questions p { margin-top: 4px; color: var(--md-on-surface-variant); }

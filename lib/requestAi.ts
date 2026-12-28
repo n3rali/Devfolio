@@ -18,17 +18,23 @@ async function call<T>(url: string, errors: Record<string, ErrorKey>, fallback: 
   }
 }
 
+const generate = <T,>(body: object) => call<T>('/api/generate', AI_ERRORS, 'ai_failed', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify(body),
+});
+
 type Tasks = { resume: AiResult; tailor: AiResult; match: MatchResult; interview: Question[] };
 
 /** Calls /api/generate; returns the result or a dictionary error key. */
 export async function requestAi<T extends keyof Tasks>(task: T, profile: Profile | null, form: FormData, lang: DocLang, job?: string): Promise<Tasks[T] | ErrorKey> {
   if (!form.fullName.trim()) return 'bad_request';
-  return call<Tasks[T]>('/api/generate', AI_ERRORS, 'ai_failed', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ task, profile, form, lang, job }),
-  });
+  return generate<Tasks[T]>({ task, profile, form, lang, job });
 }
+
+/** The same saved answer in another language; cheaper than a new analysis and keeps its score. */
+export const requestTranslation = <T extends MatchResult | Question[]>(source: T, lang: DocLang) =>
+  generate<T>({ task: 'translate', lang, source: Array.isArray(source) ? { questions: source } : source });
 
 export const requestProfile = (user: string) =>
   call<Profile>(`/api/github?user=${encodeURIComponent(user)}`, GITHUB_ERRORS, 'github_failed');

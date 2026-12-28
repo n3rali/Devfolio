@@ -1,6 +1,7 @@
 export type Lang = 'kk' | 'ru';
 /** Language of the generated document; the interface itself stays kk/ru. */
-export type DocLang = Lang | 'en';
+export const DOC_LANGS = ['kk', 'ru', 'en'] as const;
+export type DocLang = (typeof DOC_LANGS)[number];
 /** Optional fields are missing in profiles saved before the GitHub check existed. */
 export type Repo = {
   name: string; description: string | null; language: string | null; stars: number; url: string;
@@ -27,10 +28,10 @@ export type Question = { question: string; hint: string };
 export const JOB_STATUSES = ['saved', 'applied', 'interview', 'offer', 'rejected'] as const;
 export type JobStatus = (typeof JOB_STATUSES)[number];
 export type Job = {
-  id: string; text: string; status: JobStatus; createdAt: string; match: MatchResult;
-  questions?: Question[]; tailored?: { lang: DocLang; ai: AiResult };
+  id: string; text: string; status: JobStatus; createdAt: string;
+  match: Partial<Record<DocLang, MatchResult>>; questions: Partial<Record<DocLang, Question[]>>; tailored: Partial<Record<DocLang, AiResult>>;
 };
 export type Store = {
-  version: 1; profile: Profile | null; form: FormData; results: Partial<Record<DocLang, AiResult>>; jobs: Job[];
+  version: 1; profile: Profile | null; form: FormData; results: Partial<Record<DocLang, AiResult>>; jobs: Job[]; jobDraft: string;
   template: 'minimal' | 'cards'; resumeTemplate: 'modern' | 'harvard';
 };

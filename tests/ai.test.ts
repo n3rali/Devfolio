@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildInterviewMessages, buildMessages, parseAiResult, parseQuestions } from '@/lib/ai';
+import { buildInterviewMessages, buildMessages, buildTranslateMessages, parseTranslatable, parseTranslation, parseAiResult, parseQuestions } from '@/lib/ai';
 import { localizedForm } from '@/lib/localize';
 import { emptyStore } from '@/lib/store';
 import type { Profile } from '@/lib/types';
@@ -98,5 +98,28 @@ describe('localized form', () => {
   it('falls back to the typed text once the form was edited', () => {
     const ai = parseAiResult(answer(en), [], src)!;
     expect(localizedForm({ ...src, title: 'Жаңа' }, ai).title).toBe('Жаңа');
+  });
+});
+
+describe('translating a saved vacancy answer', () => {
+  const match = { title: 'Dev', score: 78, matched: ['React'], missing: [], tips: ['t'], coverLetter: 'Сәлем' };
+  const questions = [{ question: 'q1', hint: 'h' }, { question: 'q2', hint: 'h' }];
+
+  it('names the target language and sends the source', () => {
+    const [sys, user] = buildTranslateMessages(match, 'ru');
+    expect(sys.content).toContain('на русском');
+    expect(user.content).toContain('Сәлем');
+  });
+  it('accepts only our own answer shapes, so the route is not a free translator', () => {
+    expect(parseTranslatable(match)).toEqual(match);
+    expect(parseTranslatable({ questions })).toEqual(questions);
+    expect(parseTranslatable({ text: 'anything' })).toBeNull();
+  });
+  it('keeps the score even if the model changes it', () => {
+    expect(parseTranslation(JSON.stringify({ ...match, score: 5, coverLetter: 'Привет' }), match)).toEqual({ ...match, coverLetter: 'Привет' });
+  });
+  it('rejects a translation that lost questions', () => {
+    expect(parseTranslation(JSON.stringify({ questions }), questions)).toEqual(questions);
+    expect(parseTranslation(JSON.stringify({ questions: questions.slice(1) }), questions)).toBeNull();
   });
 });

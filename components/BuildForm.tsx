@@ -32,6 +32,7 @@ export default function BuildForm({ lang, initialUser, t, errors }: Props) {
     const p = await requestProfile(raw);
     if (typeof p === 'string') return setGhError(p);
     update((s) => ({ ...s, profile: p, results: {}, form: prefill(s.form, p, s.profile?.login) }));
+    window.history.replaceState(null, '', `?u=${p.login}`); // a stale ?u= would reload the previous profile
   });
 
   // Auto-load the profile from ?u= once, unless it is the one already saved.

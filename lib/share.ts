@@ -1,9 +1,8 @@
 import { isAiResult, loadStore } from './store';
 import { localizedForm } from './localize';
-import type { AiResult, DocLang, Store } from './types';
+import { DOC_LANGS, type AiResult, type DocLang, type Store } from './types';
 
 const MAX_BYTES = 200_000;
-const DOC_LANGS = ['kk', 'ru', 'en'];
 
 const toBase64Url = (b: Uint8Array) => btoa(Array.from(b, (c) => String.fromCharCode(c)).join('')).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const fromBase64Url = (s: string) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
