@@ -41,12 +41,15 @@ export function mapGithub(user: GhUser, repos: GhRepo[]): Profile {
 
 export const MAX_REPOS = 6;
 
+/** True when loading login does not switch to another person: no profile yet, or the same one again. */
+export const isSamePerson = (prevLogin: string | undefined, login: string) => !prevLogin || prevLogin.toLowerCase() === login.toLowerCase();
+
 /**
  * Merges a loaded GitHub profile into the form. Same login: fills only empty fields so manual edits survive.
  * Different login: GitHub-derived fields are replaced so two people's data never mix.
  */
 export function prefill(form: FormData, p: Profile, prevLogin: string | undefined): FormData {
-  const keep = !prevLogin || prevLogin.toLowerCase() === p.login.toLowerCase();
+  const keep = isSamePerson(prevLogin, p.login);
   const languages = [...new Set(p.repos.map((r) => r.language).filter((l): l is string => !!l))];
   const pick = <T,>(current: T, fresh: T, empty: boolean) => (keep && !empty ? current : fresh);
   return {

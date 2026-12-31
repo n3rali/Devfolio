@@ -9,6 +9,7 @@ export const emptyStore = (): Store => ({
   results: {},
   jobs: [],
   jobDraft: '',
+  removedJobs: [],
   template: 'minimal',
   resumeTemplate: 'modern',
 });
@@ -87,6 +88,6 @@ export function loadStore(raw: string | null): Store {
   const results: Store['results'] = {};
   for (const l of DOC_LANGS) if (isAiResult(s.results[l])) results[l] = s.results[l];
 
-  return { version: 1, profile, form, results, jobs: loadJobs(s.jobs), jobDraft: str(s.jobDraft), template: s.template === 'cards' ? 'cards' : 'minimal',
+  return { version: 1, profile, form, results, jobs: loadJobs(s.jobs), jobDraft: str(s.jobDraft), removedJobs: strArr(s.removedJobs), template: s.template === 'cards' ? 'cards' : 'minimal',
     resumeTemplate: s.resumeTemplate === 'harvard' ? 'harvard' : 'modern' };
 }

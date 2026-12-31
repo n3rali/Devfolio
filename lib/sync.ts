@@ -56,12 +56,14 @@ export async function openStore(sealed: string, key: CryptoKey): Promise<Store |
 
 export const hasData = (s: Store) => !!s.form.fullName.trim() || s.jobs.length > 0 || Object.keys(s.results).length > 0;
 
-/** first wins everywhere; vacancies and generated texts that only second has are added, so two devices never lose them. */
+/** first wins everywhere; vacancies and generated texts that only second has are added, so two devices never lose them. A vacancy removed on either device stays removed. */
 export function mergeStores(first: Store, second: Store): Store {
+  const removedJobs = [...new Set([...first.removedJobs, ...second.removedJobs])];
   const ids = new Set(first.jobs.map((j) => j.id));
   return {
     ...first,
     results: { ...second.results, ...first.results },
-    jobs: [...first.jobs, ...second.jobs.filter((j) => !ids.has(j.id))],
+    jobs: [...first.jobs, ...second.jobs.filter((j) => !ids.has(j.id))].filter((j) => !removedJobs.includes(j.id)),
+    removedJobs,
   };
 }

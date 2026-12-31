@@ -11,7 +11,7 @@ export default function JobsView({ lang, t }: { lang: Lang; t: Dict['jobs'] }) {
   if (!hydrated) return null;
 
   const setStatus = (id: string, status: JobStatus) => update((s) => ({ ...s, jobs: s.jobs.map((j) => (j.id === id ? { ...j, status } : j)) }));
-  const remove = (id: string) => window.confirm(t.removeConfirm) && update((s) => ({ ...s, jobs: s.jobs.filter((j) => j.id !== id) }));
+  const remove = (id: string) => window.confirm(t.removeConfirm) && update((s) => ({ ...s, jobs: s.jobs.filter((j) => j.id !== id), removedJobs: [...s.removedJobs, id] }));
   const start = `/${lang}/jobs/new`;
 
   return (

@@ -11,6 +11,7 @@ export type SyncState = { code: string | null; state: 'off' | 'saving' | 'saved'
 
 const KEY = 'devfolio:sync';
 const PUSH_DELAY = 8000; // one upload per editing pause keeps the free storage quota
+const RETRY_DELAY = 60_000;
 
 let state: SyncState = { code: null, state: 'off', savedAt: null };
 const listeners = new Set<() => void>();
@@ -61,6 +62,19 @@ const serial = <T,>(fn: () => Promise<T>): Promise<T> => {
   return run;
 };
 
+/** Offline or a server failure: says so and tries again later. */
+function fail() {
+  if (!saved) return;
+  set({ state: 'error' });
+  clearTimeout(timer);
+  timer = setTimeout(() => run(pull), RETRY_DELAY);
+}
+
+const run = (step: () => Promise<void>) => serial(() => step()).catch(fail); // serial would hand step the previous result as an argument
+
+/** Another attempt can help; a refused request would only be refused again. */
+const isTemporary = (status: number) => status === 429 || status >= 500;
+
 async function api(method: 'GET' | 'PUT' | 'DELETE', id: string, body?: object, keepalive = false) {
   const url = method === 'PUT' ? '/api/sync' : `/api/sync?id=${id}${method === 'GET' && saved?.etag ? `&etag=${encodeURIComponent(saved.etag)}` : ''}`;
   const res = await fetch(url, { method, keepalive, headers: body ? { 'Content-Type': 'application/json' } : undefined, body: body && JSON.stringify(body) });
@@ -76,6 +90,7 @@ async function push(keepalive = false, retries = 2): Promise<void> {
   const r = await api('PUT', id, { id, data: await sealStore(snapshot, key), ...(saved.etag && { etag: saved.etag }) }, keepalive);
   if (!saved) return;
   if (r.status === 409 && retries > 0) return pull(retries - 1); // another device saved first: merge, then upload again
+  if (isTemporary(r.status)) return fail();
   if (r.status !== 200) return set({ state: 'error' });
   const stillSame = readRaw() === raw;
   remember({ ...saved, etag: r.data.etag, dirty: !stillSame });
@@ -85,6 +100,7 @@ async function push(keepalive = false, retries = 2): Promise<void> {
 
 async function pull(retries = 2): Promise<void> {
   if (!saved) return;
+  if (!saved.etag) return push(false, retries); // never uploaded yet: a 404 here would look like a deleted profile
   const { id, key } = await syncKeys(saved.code);
   const r = await api('GET', id);
   if (!saved) return;
@@ -92,6 +108,7 @@ async function pull(retries = 2): Promise<void> {
     remember(null); // deleted on another device: this one keeps its copy and stops syncing
     return set({ code: null, state: 'gone' });
   }
+  if (isTemporary(r.status)) return fail();
   if (r.status !== 200) return set({ state: 'error' });
   if (!r.data.unchanged) {
     const remote = await openStore(r.data.data, key);
@@ -107,7 +124,7 @@ function onChange() {
   if (!saved || readRaw() === seen) return;
   if (!saved.dirty) remember({ ...saved, dirty: true });
   clearTimeout(timer);
-  timer = setTimeout(() => void serial(() => push()), PUSH_DELAY);
+  timer = setTimeout(() => run(push), PUSH_DELAY);
 }
 
 /** Runs once per tab from the layout: downloads changes from other devices and uploads this one's. */
@@ -119,14 +136,15 @@ export function startSync() {
     if (!saved) return;
     if (document.visibilityState === 'hidden' && saved.dirty) {
       clearTimeout(timer);
-      void serial(() => push(true));
-    } else if (document.visibilityState === 'visible') void serial(() => pull());
+      void run(() => push(true));
+    } else if (document.visibilityState === 'visible') void run(pull);
   });
+  window.addEventListener('online', () => void run(pull));
   saved = recall();
   if (!saved) return;
   seen = readRaw();
   set({ code: saved.code, state: 'saving' });
-  void serial(() => pull()).catch(() => set({ state: 'error' }));
+  void run(pull);
 }
 
 /** Makes a new profile from what this browser already has and returns its recovery code. */
@@ -135,7 +153,7 @@ export async function createProfile(): Promise<string> {
   remember({ code, etag: '', dirty: true });
   seen = readRaw();
   set({ code, state: 'saving', savedAt: null });
-  await serial(() => push()).catch(() => set({ state: 'error' }));
+  await run(push);
   return code;
 }
 
@@ -152,7 +170,7 @@ export async function joinProfile(code: string, keepLocal: boolean): Promise<'ok
     write(merge ? mergeStores(remote, mine) : remote);
     remember({ code, etag: r.data.etag, dirty: merge });
     set({ code, state: 'saved', savedAt: Date.now() });
-    if (merge) await push();
+    if (merge) await push().catch(fail);
     return 'ok';
   });
 }

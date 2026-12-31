@@ -33,5 +33,7 @@ export type Job = {
 };
 export type Store = {
   version: 1; profile: Profile | null; form: FormData; results: Partial<Record<DocLang, AiResult>>; jobs: Job[]; jobDraft: string;
+  /** Ids of removed vacancies, so merging with another device does not bring them back. */
+  removedJobs: string[];
   template: 'minimal' | 'cards'; resumeTemplate: 'modern' | 'harvard';
 };
