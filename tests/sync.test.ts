@@ -55,6 +55,14 @@ describe('mergeStores', () => {
     expect(m.jobs.map((j) => [j.id, j.status])).toEqual([['1', 'applied'], ['2', 'saved'], ['3', 'saved']]);
     expect(m.results).toEqual({ kk: ai, en: ai });
   });
+  it('does not bring back a vacancy removed on either device', () => {
+    const mine = store({ jobs: [job('1')], removedJobs: ['2'] });
+    const other = store({ jobs: [job('2'), job('3')], removedJobs: ['1'] });
+    for (const m of [mergeStores(mine, other), mergeStores(other, mine)]) {
+      expect(m.jobs.map((j) => j.id)).toEqual(['3']);
+      expect([...m.removedJobs].sort()).toEqual(['1', '2']);
+    }
+  });
 });
 
 it('hasData tells an empty browser from a used one', () => {

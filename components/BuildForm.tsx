@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { MAX_REPOS, parseGithubInput, prefill } from '@/lib/github';
+import { isSamePerson, MAX_REPOS, parseGithubInput, prefill } from '@/lib/github';
 import { useStore } from '@/lib/useStore';
 import type { Dict } from '@/lib/i18n';
 import { requestAi, requestProfile } from '@/lib/requestAi';
@@ -27,14 +27,26 @@ export default function BuildForm({ lang, t, errors }: Props) {
 
   const setForm = (patch: Partial<FormData>) => update((s) => ({ ...s, form: { ...s.form, ...patch } }));
 
-  const loadProfile = (raw: string) => runTask('github', async () => {
-    if (!parseGithubInput(raw)) return { error: 'invalid_input' };
-    const p = await requestProfile(raw);
-    if (typeof p === 'string') return { error: p };
-    update((s) => ({ ...s, profile: p, results: {}, form: prefill(s.form, p, s.profile?.login) }));
-    // a stale ?u= would reload the previous profile; by now the visitor may be on another page
-    if (window.location.pathname.endsWith('/build')) window.history.replaceState(null, '', `?u=${p.login}`);
-  }, true);
+  // a stale ?u= would reload the previous profile; by now the visitor may be on another page
+  const showLogin = (login: string) => {
+    if (window.location.pathname.endsWith('/build')) window.history.replaceState(null, '', `?u=${login}`);
+  };
+
+  const loadProfile = (raw: string) => {
+    const login = parseGithubInput(raw);
+    // another person's texts cannot be kept, so ask before erasing them
+    if (login && profile && !isSamePerson(profile.login, login) && Object.keys(store.results).length > 0 && !window.confirm(t.changeUserConfirm)) return showLogin(profile.login);
+    return runTask('github', async () => {
+      if (!login) return { error: 'invalid_input' };
+      const p = await requestProfile(login);
+      if (typeof p === 'string') return { error: p };
+      update((s) => ({
+        ...s, profile: p, form: prefill(s.form, p, s.profile?.login),
+        results: isSamePerson(s.profile?.login, p.login) ? s.results : {},
+      }));
+      showLogin(p.login);
+    }, true);
+  };
 
   // Auto-load the profile from ?u= once, unless it is the one already saved.
   useEffect(() => {

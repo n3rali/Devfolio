@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mapGithub, parseGithubInput, prefill, type GhRepo, type GhUser } from '@/lib/github';
+import { isSamePerson, mapGithub, parseGithubInput, prefill, type GhRepo, type GhUser } from '@/lib/github';
 import { emptyStore } from '@/lib/store';
 
 describe('parseGithubInput', () => {
@@ -31,6 +31,12 @@ describe('mapGithub', () => {
       login: 'octocat', name: 'octocat', avatarUrl: 'https://a/x.png', bio: '', location: '', blog: '', repos: [],
     });
   });
+});
+
+it('isSamePerson ignores case and treats a missing profile as the same person', () => {
+  expect(isSamePerson('Octocat', 'octocat')).toBe(true);
+  expect(isSamePerson(undefined, 'octocat')).toBe(true);
+  expect(isSamePerson('someone', 'octocat')).toBe(false);
 });
 
 describe('prefill', () => {

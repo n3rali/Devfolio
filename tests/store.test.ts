@@ -38,6 +38,7 @@ describe('loadStore', () => {
       template: 'cards',
       resumeTemplate: 'harvard',
       jobDraft: 'half a vacancy',
+      removedJobs: ['old'],
       jobs: [{
         id: '1', text: 'job', status: 'applied', createdAt: '2026-12-27',
         match: { kk: { title: 'Dev', score: 50, matched: ['a'], missing: [], tips: [], coverLetter: 'l' } },
